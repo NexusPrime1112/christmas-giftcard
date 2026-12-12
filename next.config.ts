@@ -1,12 +1,13 @@
 import type { NextConfig } from "next";
 
 const isGithubPages = process.env.GITHUB_PAGES === 'true';
+const githubPagesBasePath = process.env.GITHUB_PAGES_BASE_PATH || '/green';
 
 const nextConfig: NextConfig = {
   ...(isGithubPages
     ? {
         output: 'export',
-        basePath: '/green',
+        basePath: githubPagesBasePath,
       }
     : {}),
   /* config options here */

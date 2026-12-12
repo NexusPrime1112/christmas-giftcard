@@ -33,6 +33,7 @@ jobs:
       - name: Build static export for GitHub Pages
         env:
           GITHUB_PAGES: 'true'
+          GITHUB_PAGES_BASE_PATH: /${{ github.event.repository.name }}
         run: |
           rm -rf src/app/api
           npm run build
