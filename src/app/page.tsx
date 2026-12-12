@@ -622,29 +622,40 @@ export default function GiftcardHackathonPage() {
           {/* Why Enter ID? Give visitors clear motives */}
           <div className="mb-6 rounded-3xl border border-amber-400/25 bg-gradient-to-r from-amber-500/10 via-emerald-950/40 to-sky-500/10 p-6">
             <h2 className="text-xl font-extrabold text-white sm:text-2xl">
-              ✨ Why Enter <span className="font-mono text-emerald-300">{HACKATHON_ID}</span>? (What&apos;s In It For You!)
+              ✨ Why Enter <span className="font-mono text-emerald-300">{HACKATHON_ID}</span>? Unlock More Than Just a Referral!
             </h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border border-white/10 bg-black/35 p-4">
-                <p className="text-sm font-bold text-amber-200">🤝 1. Back a Friend in 10 Seconds</p>
+                <p className="text-sm font-bold text-amber-200">🤝 1. Help a Friend. Make an Impact.</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-neutral-300">
-                  Every ID entry counts as a real connection that helps us climb the Baylight
-                  Hackathon leaderboard — completely free, no sign-up barrier.
+                  It takes just 10 seconds! Enter {HACKATHON_ID} to support your friend&apos;s
+                  participation and help Baylight climb the Hackathon leaderboard. No payment. No
+                  complicated sign-up.
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-black/35 p-4">
-                <p className="text-sm font-bold text-emerald-200">🏆 2. Unlock Your Own Rewards</p>
+                <p className="text-sm font-bold text-emerald-200">🏆 2. Your Turn to Win!</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-neutral-300">
-                  See live Hackathon Rewards right away, then tap <strong className="text-white">Participate</strong> in
-                  the bot to get your own Unique ID and compete for bounties, paid roles &amp; certificates!
+                  Curious about the rewards? Explore live hackathon rewards, bounties, certificates
+                  and opportunities. Tap <strong className="text-white">Participate</strong> in the
+                  bot to generate your own Unique ID and start your journey!
                 </p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-black/35 p-4">
-                <p className="text-sm font-bold text-sky-200">🌐 3. Tap Into an Established Network</p>
+                <p className="text-sm font-bold text-sky-200">🌐 3. Become Part of Something Bigger.</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-neutral-300">
-                  Baylight is a long-standing cross-campus network already supporting thousands of
-                  students, builders, and independent communities with hiring drops, internships,
-                  workshops, and startup incubation.
+                  Connect with a growing cross-campus ecosystem of students, developers, innovators
+                  and independent communities. Discover opportunities to collaborate, access
+                  internships, join workshops, explore hiring opportunities and turn your ideas into
+                  real projects.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-black/35 p-4">
+                <p className="text-sm font-bold text-rose-200">🚀 4. Don&apos;t Just Watch. Build Something!</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-neutral-300">
+                  Your next collaboration, project, opportunity or startup journey could begin with
+                  one small step. Enter {HACKATHON_ID} and get started. It&apos;s free to
+                  participate!
                 </p>
               </div>
             </div>
