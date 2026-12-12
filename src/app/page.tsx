@@ -1,326 +1,902 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
-import { GameProvider } from '@/components/game/GameContext';
-import { TornCityContent } from '@/app/city/page';
-import { LoginContent } from '@/app/login/page';
-import { RefreshCw } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import confetti from 'canvas-confetti';
 import {
-  isTelegramEnv,
-  getTelegramWebApp,
-  parseTelegramInitData,
-  tgCloudGet,
-  tgCloudSet,
-  getCompactCloudSave,
-} from '@/lib/telegramStorage';
-import {
-  getStandaloneClaimedMissions,
-  getStandaloneReferredBy,
-  persistLedgerToLocalAndParent,
-} from '@/components/game/gameMissions';
+  Check,
+  Copy,
+  ExternalLink,
+  Gift,
+  Send,
+  Snowflake,
+  Sparkles,
+  X,
+  ZoomIn,
+  Bot,
+  Link2,
+} from 'lucide-react';
+import { isTelegramEnv } from '@/lib/telegramStorage';
 
-function MetropolisLoadingScreen({ status = 'Entering Neon Metropolis...' }: { status?: string }) {
-  return (
-    <div className="fixed inset-0 z-50 bg-[#030705] flex flex-col items-center justify-center font-sans text-neutral-300 p-6 overflow-hidden select-none">
-      {/* Ambient background glow */}
-      <div className="absolute w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none animate-pulse" />
+const HACKATHON_ID = 'BL-EVT-2683';
+const BOT_HANDLE = '@DecentralisedCommunity_Bot';
+const DIRECT_LINK = 'https://t.me/DecentralisedCommunity_Bot?start=hakathon1';
 
-      {/* Glowing Core Orb */}
-      <div className="relative w-20 h-20 mb-4 flex items-center justify-center">
-        <div className="absolute inset-0 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin" style={{ animationDuration: '0.8s' }} />
-        <span className="text-3xl animate-bounce filter drop-shadow-[0_0_15px_rgba(16,185,129,0.8)]">🌿</span>
-      </div>
+type ViewMode = 'telegram' | 'direct';
 
-      {/* Branding */}
-      <div className="flex items-center gap-2 mb-1">
-        <span className="font-mono font-black text-lg uppercase tracking-[0.25em] text-white drop-shadow-[0_0_12px_rgba(16,185,129,0.6)]">
-          NEON METROPOLIS
-        </span>
-      </div>
-      <div className="text-[10px] font-mono tracking-[0.3em] uppercase text-emerald-400/80 mb-4 font-bold">
-        Underworld RPG Mesh
-      </div>
-
-      {/* Terminal Readout */}
-      <div className="text-[11px] font-mono text-emerald-300 tracking-wide min-h-[20px] text-center animate-pulse">
-        &gt; {status}
-      </div>
-
-      <div className="mt-4 text-[9px] font-mono tracking-widest text-emerald-900 uppercase">
-        ⚡ Cluster Protocol v2.3 | Instant Load
-      </div>
-    </div>
-  );
+interface GuideStep {
+  id: number;
+  image: string;
+  title: string;
+  description: string;
+  badge: string;
 }
 
-export default function GameRootPage() {
-  const [mounted, setMounted] = useState<boolean>(false);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+const ALL_GUIDE_STEPS: GuideStep[] = [
+  {
+    id: 1,
+    image: './guide/step1.jpg',
+    badge: 'Step 1',
+    title: 'Search @DecentralisedCommunity_Bot & Tap Start',
+    description:
+      'Open Telegram, search for @DecentralisedCommunity_Bot, and tap the blue "Start Bot" button at the bottom.',
+  },
+  {
+    id: 2,
+    image: './guide/step2.jpg',
+    badge: 'Step 2',
+    title: 'Open the Bot Menu',
+    description:
+      'Tap the blue "Menu" button in the bottom-left corner next to the message input bar.',
+  },
+  {
+    id: 3,
+    image: './guide/step3.jpg',
+    badge: 'Step 3',
+    title: 'Select /hakathon1',
+    description:
+      'From the command menu, tap "Hackathon 1: Giftcard Networking (/hakathon1)".',
+  },
+  {
+    id: 4,
+    image: './guide/step4.jpg',
+    badge: 'Step 4',
+    title: 'Tap "Enter Someone\'s Hackathon ID"',
+    description:
+      'In the hackathon card, tap the green "Enter Someone\'s Hackathon ID" button.',
+  },
+  {
+    id: 5,
+    image: './guide/step5.jpg',
+    badge: 'Step 5',
+    title: `Type ${HACKATHON_ID} & Send`,
+    description: `Enter "${HACKATHON_ID}" in the message box and tap the Send button.`,
+  },
+  {
+    id: 6,
+    image: './guide/step6.jpg',
+    badge: 'Step 6',
+    title: 'Hackathon ID Recorded!',
+    description:
+      `You will see "✅ Hackathon ID Recorded!" confirming you supported ${HACKATHON_ID}. Tap Participate to get your own ID!`,
+  },
+];
+
+const DIRECT_LINK_STEPS: GuideStep[] = ALL_GUIDE_STEPS.slice(3).map((step, idx) => ({
+  ...step,
+  badge: `Step ${idx + 1}`,
+  description:
+    idx === 0
+      ? 'Click the Direct Link above to jump straight to the hackathon in Telegram, then tap "Enter Someone\'s Hackathon ID".'
+      : step.description,
+}));
+
+const CARD_THEMES = [
+  {
+    id: 'emerald',
+    label: '🎄 Emerald Pine',
+    cardClass:
+      'from-emerald-950 via-[#0b291e] to-emerald-900 border-emerald-500/40 shadow-emerald-950/70',
+    accentClass: 'text-emerald-300',
+    badgeClass: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30',
+  },
+  {
+    id: 'crimson',
+    label: '🎅 Crimson Velvet',
+    cardClass:
+      'from-rose-950 via-[#2a0b12] to-red-900 border-rose-500/40 shadow-rose-950/70',
+    accentClass: 'text-rose-200',
+    badgeClass: 'bg-rose-500/15 text-rose-200 border-rose-400/30',
+  },
+  {
+    id: 'gold',
+    label: '✨ Midnight Gold',
+    cardClass:
+      'from-slate-950 via-[#1b180b] to-amber-950 border-amber-400/45 shadow-amber-950/70',
+    accentClass: 'text-amber-200',
+    badgeClass: 'bg-amber-500/15 text-amber-200 border-amber-400/30',
+  },
+] as const;
+
+const GREETING_PRESETS = [
+  'Wishing you a joyful Christmas & a brilliant New Year 2027 filled with peace, code, and community!',
+  'May your holidays sparkle with warmth, laughter, and exciting new breakthroughs in the New Year!',
+  'Sending festive cheer from our campus community to yours — Happy Holidays & Happy New Year!',
+];
+
+const SNOWFLAKES = [
+  { left: '6%', size: 12, duration: '11s', delay: '0s', opacity: 0.35 },
+  { left: '16%', size: 16, duration: '14s', delay: '2s', opacity: 0.25 },
+  { left: '28%', size: 10, duration: '9.5s', delay: '4s', opacity: 0.4 },
+  { left: '42%', size: 14, duration: '13s', delay: '1s', opacity: 0.3 },
+  { left: '58%', size: 11, duration: '10.5s', delay: '3.5s', opacity: 0.35 },
+  { left: '72%', size: 15, duration: '15s', delay: '0.5s', opacity: 0.25 },
+  { left: '84%', size: 12, duration: '12s', delay: '2.5s', opacity: 0.4 },
+  { left: '93%', size: 14, duration: '13.5s', delay: '5s', opacity: 0.3 },
+];
+
+export default function GiftcardHackathonPage() {
+  const [mode, setMode] = useState<ViewMode>('direct');
+  const [detectedEnv, setDetectedEnv] = useState<ViewMode>('direct');
+  const [copiedId, setCopiedId] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [lightboxStep, setLightboxStep] = useState<GuideStep | null>(null);
+
+  // Giftcard customizer state
+  const [recipient, setRecipient] = useState('Friend');
+  const [sender, setSender] = useState('Baylight Builder');
+  const [message, setMessage] = useState(GREETING_PRESETS[0]);
+  const [themeId, setThemeId] = useState<(typeof CARD_THEMES)[number]['id']>('emerald');
+  const [giftOpened, setGiftOpened] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-    // Hydrate cross-origin ledger forwarded from permanent gateway shell before mounting GameProvider
+    const params = new URLSearchParams(window.location.search);
+    const forcedMode = params.get('mode');
+    const inTelegram = isTelegramEnv();
+    const initialMode: ViewMode =
+      forcedMode === 'telegram' || forcedMode === 'direct'
+        ? forcedMode
+        : inTelegram
+          ? 'telegram'
+          : 'direct';
+
+    setDetectedEnv(inTelegram ? 'telegram' : 'direct');
+    setMode(initialMode);
+
+    // Hydrate personalized giftcard query params if shared
+    const qTo = params.get('to');
+    const qFrom = params.get('from');
+    const qMsg = params.get('msg');
+    const qTheme = params.get('theme');
+    if (qTo) setRecipient(qTo);
+    if (qFrom) setSender(qFrom);
+    if (qMsg) setMessage(qMsg);
+    if (qTheme && CARD_THEMES.some((t) => t.id === qTheme)) {
+      setThemeId(qTheme as (typeof CARD_THEMES)[number]['id']);
+    }
+
+    // Expand Telegram WebApp viewport if inside Telegram
     try {
-      const p = new URLSearchParams(window.location.search);
-      const fwdSponsor = p.get('referredBy');
-      const fwdClaimed = p.get('claimedMissions');
-      const parsedClaimed = fwdClaimed ? fwdClaimed.split(',').filter(Boolean) : [];
-      if (fwdSponsor || parsedClaimed.length > 0) {
-        persistLedgerToLocalAndParent(parsedClaimed, fwdSponsor, p.get('userEmail') || '');
-      }
+      const tg = (window as unknown as { Telegram?: { WebApp?: { ready?: () => void; expand?: () => void } } })
+        ?.Telegram?.WebApp;
+      tg?.ready?.();
+      tg?.expand?.();
     } catch {}
-    if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-      try {
-        window.parent.postMessage({ type: 'METROPOLIS_READY' }, '*');
-      } catch {}
-    }
-    let isCancelled = false;
-
-    // Check initial authentication
-    if (isTelegramEnv()) {
-      setIsAuthenticated(true);
-    } else {
-      const localUser = localStorage.getItem('metropolis_auth_user');
-      let authed = false;
-      if (localUser) {
-        try {
-          const parsed = JSON.parse(localUser);
-          if (parsed?.email) authed = true;
-        } catch {}
-      }
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('userEmail') || params.get('tgUser') || params.get('tgWebAppData')) {
-        authed = true;
-      }
-      setIsAuthenticated(authed);
-    }
-
-    // Background sync: downloads latest state, verifies Telegram identity, and synchronizes referrals without blocking UI
-    async function attemptAuth() {
-      const isTg = isTelegramEnv();
-      const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-
-      // Expand Telegram WebApp if present
-      const tg = getTelegramWebApp();
-      if (tg) {
-        try {
-          tg.ready();
-          tg.expand();
-        } catch {}
-      }
-
-      // 0. Check Local Storage First
-      const localUserStr = typeof window !== 'undefined' ? localStorage.getItem('metropolis_auth_user') : null;
-      let hasLocalSession = false;
-
-      if (localUserStr) {
-        try {
-          const parsed = JSON.parse(localUserStr);
-          if (parsed?.email) {
-            hasLocalSession = true;
-            if (!isCancelled) setIsAuthenticated(true);
-            if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-              window.parent.postMessage({ type: 'METROPOLIS_SESSION_SAVE', user: parsed }, '*');
-            }
-          }
-        } catch {}
-      }
-
-      // 1. Cross-Domain Tunnel Recovery via Telegram CloudStorage
-      if (!hasLocalSession && isTg) {
-        try {
-          const cloudAuthRaw = await tgCloudGet('metropolis_auth_user');
-          if (cloudAuthRaw) {
-            const cloudUser = JSON.parse(cloudAuthRaw);
-            if (cloudUser?.email) {
-              localStorage.setItem('metropolis_auth_user', cloudAuthRaw);
-              hasLocalSession = true;
-              if (!isCancelled) setIsAuthenticated(true);
-            }
-          }
-        } catch (e) {
-          console.warn('Telegram CloudStorage retrieval notice:', e);
-        }
-      }
-
-      // 2. Check for forwarded shell session (if opened via evergreen gateway)
-      if (!hasLocalSession && urlParams) {
-        const paramEmail = urlParams.get('userEmail');
-        const paramName = urlParams.get('userName');
-        const paramRef = urlParams.get('referredBy') || getStandaloneReferredBy();
-        if (paramEmail) {
-          const sessionObj = {
-            email: paramEmail,
-            name: paramName || 'Operative',
-            referredBy: paramRef || null,
-            isTelegram: Boolean(urlParams.get('isTelegram') || isTg),
-          };
-          localStorage.setItem('metropolis_auth_user', JSON.stringify(sessionObj));
-          hasLocalSession = true;
-          if (!isCancelled) setIsAuthenticated(true);
-        }
-      }
-
-      // 3. Telegram Mini App SSO & Synchronizer
-      const { user: tgUser, start_param: refCode } = parseTelegramInitData();
-
-      if (tgUser && tgUser.id) {
-        // In Telegram Mini App, user is ALWAYS authenticated — NEVER kick to login form
-        if (!isCancelled) setIsAuthenticated(true);
-
-        try {
-          const res = await fetch('/api/auth/telegram', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ user: tgUser, referralCode: refCode }),
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            if (data.success && data.email && !isCancelled) {
-              // Preserve locally redeemed referredBy so server SSO never wipes active sponsor
-              let existingLocalReferredBy: string | null = getStandaloneReferredBy();
-              try {
-                if (!existingLocalReferredBy) {
-                  const prevAuth = localStorage.getItem('metropolis_auth_user');
-                  if (prevAuth) existingLocalReferredBy = JSON.parse(prevAuth).referredBy || null;
-                }
-                if (!existingLocalReferredBy) {
-                  const prevSave = localStorage.getItem('metropolis_player_save_v1');
-                  if (prevSave) existingLocalReferredBy = JSON.parse(prevSave).referrals?.referredBy || null;
-                }
-              } catch {}
-
-              const finalReferredBy = data.referredBy || existingLocalReferredBy || null;
-
-              const userObj = {
-                email: data.email,
-                name: data.username,
-                userId: data.userId,
-                userReferralCode: data.userReferralCode,
-                telegramId: data.telegramId,
-                referredBy: finalReferredBy,
-              };
-
-              // Persist to local storage
-              localStorage.setItem('metropolis_auth_user', JSON.stringify(userObj));
-
-              // Persist to cross-domain Telegram CloudStorage (100% immune to tunnel rotations)
-              tgCloudSet('metropolis_auth_user', JSON.stringify(userObj)).catch(() => {});
-
-              if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-                window.parent.postMessage({ type: 'METROPOLIS_SESSION_SAVE', user: userObj }, '*');
-              }
-
-              if (data.playerState) {
-                const srvClaimed = Array.isArray(data.playerState.claimedMissionIds) ? data.playerState.claimedMissionIds : [];
-                const mergedClaimed = Array.from(new Set([...getStandaloneClaimedMissions(), ...srvClaimed]));
-                data.playerState.claimedMissionIds = mergedClaimed;
-                if (Array.isArray(data.playerState.missions)) {
-                  const cSet = new Set(mergedClaimed);
-                  data.playerState.missions = data.playerState.missions.map((m: any) =>
-                    cSet.has(m.id) ? { ...m, completed: true, claimed: true } : m
-                  );
-                }
-                if (finalReferredBy) {
-                  if (!data.playerState.referrals) data.playerState.referrals = {};
-                  data.playerState.referrals.referredBy = finalReferredBy;
-                  data.playerState.referrals.hasClaimedWelcomeBonus = true;
-                }
-                persistLedgerToLocalAndParent(mergedClaimed, finalReferredBy, data.email);
-                const stateStr = JSON.stringify(data.playerState);
-                localStorage.setItem(`neon_metropolis_user_${data.email.trim().toLowerCase()}`, stateStr);
-                localStorage.setItem('metropolis_player_save_v1', stateStr);
-
-                // Backup compact player save to Telegram CloudStorage
-                tgCloudSet('metropolis_player_save_v1', getCompactCloudSave(data.playerState)).catch(() => {});
-              } else if (finalReferredBy) {
-                persistLedgerToLocalAndParent([], finalReferredBy, data.email);
-              }
-
-              setIsAuthenticated(true);
-              return;
-            }
-          }
-        } catch (tgErr) {
-          console.warn('Telegram SSO sync deferred, continuing with active session:', tgErr);
-        }
-        return;
-      }
-
-      // If user is inside Telegram but tgUser is not yet available, NEVER kick them to login form!
-      if (isTg) {
-        if (!hasLocalSession) {
-          const autoOperative = {
-            email: `tg_operative_${Math.floor(Math.random() * 899999 + 100000)}@telegram.neon`,
-            name: 'Operative',
-            isTelegram: true,
-          };
-          localStorage.setItem('metropolis_auth_user', JSON.stringify(autoOperative));
-        }
-        if (!isCancelled) setIsAuthenticated(true);
-        return;
-      }
-
-      // 4. Outside Telegram (Regular Web Browser)
-      if (hasLocalSession) {
-        if (!isCancelled) setIsAuthenticated(true);
-        return;
-      }
-
-      // Check if browser has an existing server session cookie
-      try {
-        const res = await fetch('/api/auth/email');
-        const data = await res.json();
-        if (data.authenticated && data.user && !isCancelled) {
-          const recoveredReferredBy = data.user.referredBy || getStandaloneReferredBy() || null;
-          const userObj = {
-            email: data.user.email,
-            name: data.user.name,
-            userId: data.user.userId,
-            userReferralCode: data.user.userReferralCode,
-            referredBy: recoveredReferredBy,
-            loginTime: Date.now(),
-          };
-          localStorage.setItem('metropolis_auth_user', JSON.stringify(userObj));
-          if (recoveredReferredBy) {
-            persistLedgerToLocalAndParent([], recoveredReferredBy, data.user.email);
-          }
-          setIsAuthenticated(true);
-        } else if (!isCancelled) {
-          setIsAuthenticated(false);
-        }
-      } catch {
-        if (!isCancelled) {
-          setIsAuthenticated(false);
-        }
-      }
-    }
-
-    attemptAuth();
-
-    return () => {
-      isCancelled = true;
-    };
   }, []);
 
-  if (!mounted) {
-    return <MetropolisLoadingScreen status="Initializing Neon Metropolis..." />;
-  }
+  const activeTheme = useMemo(
+    () => CARD_THEMES.find((t) => t.id === themeId) ?? CARD_THEMES[0],
+    [themeId]
+  );
 
-  if (!isAuthenticated) {
-    return (
-      <Suspense fallback={<MetropolisLoadingScreen status="Loading authentication portal..." />}>
-        <LoginContent onSuccess={() => setIsAuthenticated(true)} />
-      </Suspense>
-    );
-  }
+  const visibleSteps = mode === 'telegram' ? ALL_GUIDE_STEPS : DIRECT_LINK_STEPS;
+
+  const fireFestiveConfetti = () => {
+    setGiftOpened(true);
+    try {
+      confetti({
+        particleCount: 75,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#10b981', '#ef4444', '#f59e0b', '#ffffff'],
+      });
+    } catch {}
+  };
+
+  const copyText = async (text: string, setter: (v: boolean) => void) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setter(true);
+      setTimeout(() => setter(false), 2000);
+    } catch {}
+  };
+
+  const copyShareableGiftcardUrl = async () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('to', recipient.trim() || 'Friend');
+    url.searchParams.set('from', sender.trim() || 'Baylight Builder');
+    url.searchParams.set('msg', message.trim() || GREETING_PRESETS[0]);
+    url.searchParams.set('theme', themeId);
+    await copyText(url.toString(), setCopiedShare);
+  };
 
   return (
-    <Suspense fallback={<MetropolisLoadingScreen status="Entering Neon Metropolis underworld..." />}>
-      <GameProvider>
-        <TornCityContent />
-      </GameProvider>
-    </Suspense>
+    <div className="relative min-h-screen bg-[#07110d] text-neutral-100 selection:bg-emerald-500/30 selection:text-emerald-100">
+      {/* Subtle ambient glow */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -top-32 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-emerald-600/15 blur-3xl" />
+        <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-rose-600/10 blur-3xl" />
+      </div>
+
+      {/* Snowflakes */}
+      {SNOWFLAKES.map((flake, i) => (
+        <div
+          key={i}
+          className="snowflake text-white/60"
+          style={{
+            left: flake.left,
+            fontSize: `${flake.size}px`,
+            animationDuration: flake.duration,
+            animationDelay: flake.delay,
+            opacity: flake.opacity,
+          }}
+        >
+          ❄
+        </div>
+      ))}
+
+      <div className="relative z-10 mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-12">
+        {/* Top Hackathon Banner & Mode Indicator */}
+        <div className="mb-8 flex flex-col items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-950/40 px-4 py-3 backdrop-blur-md sm:flex-row">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              Baylight Hackathon
+            </span>
+            <span className="text-neutral-300">
+              Christmas &amp; New Year Giftcard Networking
+            </span>
+          </div>
+
+          {/* Mode Switcher: Telegram (6 images) vs Direct Link (3 images) */}
+          <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/40 p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setMode('telegram')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                mode === 'telegram'
+                  ? 'bg-sky-500/25 text-sky-200 border border-sky-400/40'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              <Bot className="h-3.5 w-3.5" />
+              Telegram View (6 Steps)
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('direct')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                mode === 'direct'
+                  ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              Direct Link View (3 Steps)
+            </button>
+          </div>
+        </div>
+
+        {/* Hero Heading */}
+        <header className="mb-10 text-center">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-amber-200">
+            <Snowflake className="h-3.5 w-3.5" />
+            Season&apos;s Greetings &amp; Happy New Year 2027
+          </div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+            🎄 Festive Giftcard &amp;{' '}
+            <span className="bg-gradient-to-r from-emerald-300 via-amber-200 to-rose-300 bg-clip-text text-transparent">
+              Hackathon Support
+            </span>
+          </h1>
+          <p className="mx-auto mt-3 max-w-2xl text-sm text-neutral-300 sm:text-base">
+            Send a personalized Christmas &amp; New Year Giftcard to your friends and support our
+            Baylight Hackathon entry on Telegram in under 30 seconds!
+          </p>
+        </header>
+
+        {/* Main Grid: Interactive Giftcard + Hackathon ID / Direct Link Box */}
+        <div className="grid gap-8 lg:grid-cols-12">
+          {/* Left: Interactive Christmas / New Year Giftcard */}
+          <section className="lg:col-span-7">
+            <div
+              className={`relative overflow-hidden rounded-3xl border bg-gradient-to-br p-6 shadow-2xl transition-all duration-300 sm:p-8 ${activeTheme.cardClass}`}
+            >
+              {/* Decorative corner icons */}
+              <div className="mb-6 flex items-center justify-between">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${activeTheme.badgeClass}`}
+                >
+                  <Gift className="h-3.5 w-3.5" />
+                  Holiday E-Giftcard
+                </span>
+                <span className="animate-float-slow text-2xl">🎁✨</span>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400">
+                    To
+                  </p>
+                  <p className={`text-2xl font-bold sm:text-3xl ${activeTheme.accentClass}`}>
+                    {recipient || 'Friend'}
+                  </p>
+                </div>
+
+                <blockquote className="rounded-2xl border border-white/10 bg-black/25 p-4 text-sm leading-relaxed text-neutral-100 sm:text-base">
+                  &ldquo;{message}&rdquo;
+                </blockquote>
+
+                <div className="flex flex-wrap items-end justify-between gap-4 pt-2">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400">
+                      With Warm Wishes From
+                    </p>
+                    <p className="text-lg font-semibold text-white">
+                      {sender || 'Baylight Builder'}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={fireFestiveConfetti}
+                    className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-neutral-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-300 active:scale-95"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    {giftOpened ? 'Celebrate Again!' : 'Unwrap Giftcard 🎉'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Giftcard Customizer Controls */}
+            <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-white">
+                  Personalize Your Giftcard
+                </h2>
+                <button
+                  type="button"
+                  onClick={copyShareableGiftcardUrl}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+                >
+                  {copiedShare ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      Giftcard Link Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy Shareable Giftcard Link
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs text-neutral-400">
+                  Recipient Name
+                  <input
+                    type="text"
+                    value={recipient}
+                    onChange={(e) => setRecipient(e.target.value)}
+                    placeholder="Friend's name"
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-emerald-400/60"
+                  />
+                </label>
+                <label className="block text-xs text-neutral-400">
+                  Your Name
+                  <input
+                    type="text"
+                    value={sender}
+                    onChange={(e) => setSender(e.target.value)}
+                    placeholder="Your name"
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-emerald-400/60"
+                  />
+                </label>
+              </div>
+
+              <div className="mt-3">
+                <label className="block text-xs text-neutral-400">
+                  Holiday Message
+                  <textarea
+                    rows={2}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-emerald-400/60"
+                  />
+                </label>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {GREETING_PRESETS.map((preset, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setMessage(preset)}
+                      className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-neutral-300 transition hover:bg-white/10"
+                    >
+                      Preset {idx + 1}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {CARD_THEMES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setThemeId(t.id)}
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+                      themeId === t.id
+                        ? 'border-amber-400/60 bg-amber-400/15 text-amber-200'
+                        : 'border-white/10 bg-black/30 text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Right: Quick Giftcard Info & Jump to Rewards / Support */}
+          <aside className="flex flex-col justify-between gap-5 lg:col-span-5">
+            <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/60 to-black/60 p-6 shadow-xl">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-200">
+                🌐 Baylight — Decentralised Network
+              </div>
+              <h2 className="text-xl font-bold text-white">
+                What is This Hackathon?
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-300">
+                <strong className="text-white">Christmas &amp; New Year Giftcard Networking</strong> is
+                a campus-to-global builder challenge by <strong className="text-emerald-300">Baylight</strong>.
+                Instead of coding alone, builders share festive giftcards, connect across colleges,
+                and grow their Network Reputation.
+              </p>
+              <div className="mt-4 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3.5 text-xs text-amber-100">
+                📅 <strong>Winner Decided:</strong> January 10, 2027 • Every connection counts toward
+                both Community &amp; Individual leaderboards!
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <a
+                  href="#rewards"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25"
+                >
+                  🏆 See Rewards &amp; Perks
+                </a>
+                <a
+                  href="#support"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-neutral-950 transition hover:bg-emerald-400"
+                >
+                  🆔 Support {HACKATHON_ID}
+                </a>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-xs leading-relaxed text-neutral-300">
+              <p className="font-semibold text-white">
+                🌐 Powered by Baylight, a Massive Cross-Campus Community:
+              </p>
+              <p className="mt-1.5">
+                Baylight already connects thousands of students, builders, and independent
+                communities across campuses — where strong Network Reputation unlocks bounty prize
+                pools, paid tech roles, startup incubation, and leadership fast-tracks.
+              </p>
+            </div>
+          </aside>
+        </div>
+
+        {/* Section 2: Hackathon Rewards & Perks (Before asking to support) */}
+        <section id="rewards" className="mt-14 scroll-mt-6">
+          <div className="mb-6 text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-200">
+              🏆 Hackathon Prize Pool &amp; Benefits
+            </span>
+            <h2 className="mt-3 text-2xl font-extrabold text-white sm:text-3xl">
+              Current Hackathon Rewards &amp; Perks — It&apos;s All About Connections!
+            </h2>
+            <p className="mx-auto mt-2 max-w-2xl text-xs text-neutral-300 sm:text-sm">
+              Compete as a campus community or an individual builder. Here is what top connectors
+              and communities unlock:
+            </p>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* TRACK 1: Top Communities */}
+            <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/45 to-black/50 p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h3 className="text-lg font-bold text-emerald-300">
+                  🌐 TRACK 1: Top Communities
+                </h3>
+                <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
+                  Highest Combined Connections
+                </span>
+              </div>
+
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-amber-400/30 bg-amber-500/5 p-4">
+                  <h4 className="text-sm font-bold text-amber-200">
+                    🥇 #1 Winning Community
+                  </h4>
+                  <ul className="mt-2 space-y-1.5 text-xs text-neutral-200">
+                    <li>• Community Bounty Prize Pool + Official Partner Spotlight across Baylight</li>
+                    <li>• Sponsored Campus Event Support &amp; Brand Collaborations</li>
+                    <li>• Priority Startup Incubation &amp; Inter-Campus Featured Status</li>
+                  </ul>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <h4 className="text-sm font-bold text-white">
+                    🏅 Top 10 Communities
+                  </h4>
+                  <p className="mt-1.5 text-xs text-neutral-300">
+                    • Verified Chapter Spotlight &amp; Event Grants
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* TRACK 2: Top Individual Builders */}
+            <div className="rounded-3xl border border-sky-500/30 bg-gradient-to-b from-sky-950/35 to-black/50 p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h3 className="text-lg font-bold text-sky-300">
+                  👤 TRACK 2: Top Individual Builders
+                </h3>
+                <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200">
+                  Highest Personal Connections
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-amber-400/30 bg-amber-500/5 p-3.5">
+                  <h4 className="text-sm font-bold text-amber-200">
+                    🥇 Grand Network Champion (1st Place)
+                  </h4>
+                  <ul className="mt-1.5 space-y-1 text-xs text-neutral-200">
+                    <li>• Bounty Prize Pool + Official Winner Certificate</li>
+                    <li>• Verified Hackathon Champion Badge on Member Pass</li>
+                    <li>• Priority Access to Top Paid Roles &amp; Featured Global Spotlight</li>
+                    <li>• Direct Fast-Track to Regional Coordinator / Central Leadership</li>
+                  </ul>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                  <h4 className="text-sm font-bold text-rose-200">
+                    🔥 Top 10 Connectors
+                  </h4>
+                  <ul className="mt-1.5 space-y-1 text-xs text-neutral-300">
+                    <li>• Priority Access to Top Paid Tech Roles, Sponsorships &amp; Bounties</li>
+                    <li>• Exclusive Startup &amp; Web3/AI Incubation Mentorship</li>
+                    <li>• Official Recognition Certificates for LinkedIn &amp; Resume</li>
+                  </ul>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                    <h4 className="text-xs font-bold text-emerald-200">
+                      🚀 Top 100 Builders
+                    </h4>
+                    <ul className="mt-1.5 space-y-1 text-[11px] text-neutral-300">
+                      <li>• Early Priority Access to Paid Tech Roles &amp; Internships</li>
+                      <li>• Verified Top 100 Builder Badge + Exclusive Bounty Board Access</li>
+                      <li>• Official Certificate of Merit</li>
+                    </ul>
+                  </div>
+
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                    <h4 className="text-xs font-bold text-amber-100">
+                      🌟 Top 1,000 Builders
+                    </h4>
+                    <ul className="mt-1.5 space-y-1 text-[11px] text-neutral-300">
+                      <li>• Verified Baylight Contributor Digital Credential</li>
+                      <li>• Early-Bird Invites to Paid Micro-Bounties, Workshops &amp; Hiring Drops</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 rounded-2xl border border-emerald-500/25 bg-emerald-950/35 px-5 py-3.5 text-center text-xs text-neutral-200 sm:text-sm">
+            🎁 <strong className="text-emerald-300">Share &amp; Compete Together:</strong> Supporting{' '}
+            <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-white">{HACKATHON_ID}</code>{' '}
+            takes 10 seconds — then tap <strong className="text-white">Participate</strong> in the bot
+            to get your own Unique ID, send your own Holiday Giftcard, and unlock these rewards too!
+          </div>
+        </section>
+
+        {/* Section 3: Support Our Entry (ID + Direct Link + Visitor Motives) */}
+        <section id="support" className="mt-12 scroll-mt-6">
+          {/* Why Enter ID? Give visitors clear motives */}
+          <div className="mb-6 rounded-3xl border border-amber-400/25 bg-gradient-to-r from-amber-500/10 via-emerald-950/40 to-sky-500/10 p-6">
+            <h2 className="text-xl font-extrabold text-white sm:text-2xl">
+              ✨ Why Enter <span className="font-mono text-emerald-300">{HACKATHON_ID}</span>? (What&apos;s In It For You!)
+            </h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <div className="rounded-2xl border border-white/10 bg-black/35 p-4">
+                <p className="text-sm font-bold text-amber-200">🤝 1. Back a Friend in 10 Seconds</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-neutral-300">
+                  Every ID entry counts as a real connection that helps us climb the Baylight
+                  Hackathon leaderboard — completely free, no sign-up barrier.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-black/35 p-4">
+                <p className="text-sm font-bold text-emerald-200">🏆 2. Unlock Your Own Rewards</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-neutral-300">
+                  See live Hackathon Rewards right away, then tap <strong className="text-white">Participate</strong> in
+                  the bot to get your own Unique ID and compete for bounties, paid roles &amp; certificates!
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-black/35 p-4">
+                <p className="text-sm font-bold text-sky-200">🌐 3. Tap Into an Established Network</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-neutral-300">
+                  Baylight is a long-standing cross-campus network already supporting thousands of
+                  students, builders, and independent communities with hiring drops, internships,
+                  workshops, and startup incubation.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/60 to-black/60 p-6 shadow-xl lg:col-span-7">
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-widest text-emerald-300">
+                  🆔 Support Our Entry — Unique Hackathon ID
+                </span>
+                <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                  Giftcard Networking
+                </span>
+              </div>
+
+              {/* Copyable ID Box */}
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-black/50 p-4">
+                <code className="font-mono text-2xl font-black tracking-wider text-white sm:text-3xl">
+                  {HACKATHON_ID}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => copyText(HACKATHON_ID, setCopiedId)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-neutral-950 transition hover:bg-emerald-400 active:scale-95"
+                >
+                  {copiedId ? (
+                    <>
+                      <Check className="h-4 w-4" />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" />
+                      Copy ID
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <p className="mt-3 text-xs leading-relaxed text-neutral-300">
+                Copy <strong className="text-white">{HACKATHON_ID}</strong>, open{' '}
+                <span className="font-mono text-emerald-300">{BOT_HANDLE}</span>, and send it to
+                record your support — then tap <strong className="text-white">Participate</strong>{' '}
+                to claim your own ID and compete for the prize pool!
+              </p>
+
+              {/* Direct Link CTA */}
+              <div className="mt-5 space-y-2.5">
+                <a
+                  href={DIRECT_LINK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 px-5 py-3.5 text-sm font-bold text-neutral-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110 active:scale-[0.99]"
+                >
+                  <Send className="h-4 w-4" />
+                  Open Direct Link in Telegram
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs">
+                  <span className="truncate font-mono text-sky-300">{DIRECT_LINK}</span>
+                  <button
+                    type="button"
+                    onClick={() => copyText(DIRECT_LINK, setCopiedLink)}
+                    className="shrink-0 rounded-lg bg-white/10 px-2.5 py-1 font-medium text-neutral-200 hover:bg-white/20"
+                  >
+                    {copiedLink ? 'Copied!' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-center rounded-3xl border border-white/10 bg-white/[0.03] p-6 text-xs leading-relaxed text-neutral-300 lg:col-span-5">
+              <h3 className="mb-3 text-base font-bold text-white">
+                How to Enter Our Hackathon ID:
+              </h3>
+              <ul className="space-y-3">
+                <li className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
+                  <span className="block font-bold text-emerald-300">Option A — Via Direct Link (3 Steps)</span>
+                  <span className="mt-1 block">
+                    Click{' '}
+                    <a
+                      href={DIRECT_LINK}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-emerald-400/60 underline-offset-2 hover:text-white"
+                    >
+                      the Direct Link
+                    </a>{' '}
+                    → tap <strong>Enter Someone&apos;s Hackathon ID</strong> → send{' '}
+                    <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-white">
+                      {HACKATHON_ID}
+                    </code>
+                    .
+                  </span>
+                </li>
+                <li className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-3">
+                  <span className="block font-bold text-sky-300">Option B — Inside Telegram (6 Steps)</span>
+                  <span className="mt-1 block">
+                    Open Telegram → search{' '}
+                    <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-sky-200">
+                      {BOT_HANDLE}
+                    </code>{' '}
+                    → Start → Menu → <strong>/hakathon1</strong> →{' '}
+                    <strong>Enter Someone&apos;s Hackathon ID</strong> → send{' '}
+                    <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-white">
+                      {HACKATHON_ID}
+                    </code>
+                    .
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* Visual Step-by-Step Guide (Separate for Telegram vs Direct Link) */}
+        <section className="mt-12">
+          <div className="mb-6 flex flex-col justify-between gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
+            <div>
+              <div className="mb-1 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                {mode === 'telegram' ? (
+                  <>
+                    <Bot className="h-4 w-4 text-sky-400" />
+                    Opened via Telegram — Full 6-Step Guide
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="h-4 w-4 text-emerald-400" />
+                    Opened via Direct Link — Quick 3-Step Guide
+                  </>
+                )}
+              </div>
+              <h2 className="text-2xl font-bold text-white">
+                {mode === 'telegram'
+                  ? 'Step-by-Step Telegram Bot Guide (All 6 Screenshots)'
+                  : 'Quick Direct Link Guide (Last 3 Screenshots)'}
+              </h2>
+              <p className="mt-1 text-xs text-neutral-400">
+                Detected environment:{' '}
+                <span className="font-semibold text-neutral-200">
+                  {detectedEnv === 'telegram' ? 'Telegram Mini App' : 'Direct Web Link'}
+                </span>
+                . Tap any screenshot to zoom in.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-neutral-400">Showing:</span>
+              <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 font-semibold text-white">
+                {visibleSteps.length} {visibleSteps.length === 1 ? 'Image' : 'Images'}
+              </span>
+            </div>
+          </div>
+
+          <div
+            className={`grid gap-6 ${
+              visibleSteps.length === 3
+                ? 'sm:grid-cols-2 lg:grid-cols-3'
+                : 'sm:grid-cols-2 lg:grid-cols-3'
+            }`}
+          >
+            {visibleSteps.map((step) => (
+              <article
+                key={`${mode}-${step.id}`}
+                className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:border-emerald-400/40 hover:bg-white/[0.05]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLightboxStep(step)}
+                  className="relative aspect-[9/16] w-full overflow-hidden bg-black/50 text-left"
+                >
+                  <img
+                    src={step.image}
+                    alt={step.title}
+                    className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.02]"
+                    loading="lazy"
+                  />
+                  <span className="absolute left-3 top-3 rounded-full bg-black/75 px-3 py-1 text-xs font-bold text-emerald-300 backdrop-blur-sm">
+                    {step.badge}
+                  </span>
+                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-medium text-white opacity-90 backdrop-blur-sm">
+                    <ZoomIn className="h-3.5 w-3.5" />
+                    Zoom
+                  </span>
+                </button>
+
+                <div className="flex flex-1 flex-col p-4">
+                  <h3 className="text-sm font-bold text-white">{step.title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-neutral-300">
+                    {step.description}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="mt-14 border-t border-white/10 pt-6 text-center text-xs text-neutral-400">
+          <p>
+            🎄 Christmas &amp; New Year Giftcard Networking Hackathon • Unique ID:{' '}
+            <span className="font-mono font-semibold text-emerald-300">{HACKATHON_ID}</span> • Bot:{' '}
+            <a
+              href={DIRECT_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sky-300 hover:underline"
+            >
+              {BOT_HANDLE}
+            </a>
+          </p>
+        </footer>
+      </div>
+
+      {/* Lightbox Modal for Screenshots */}
+      {lightboxStep && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setLightboxStep(null)}
+        >
+          <div
+            className="relative max-h-[92vh] w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-[#0c1712] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <span className="text-xs font-bold text-emerald-300">
+                {lightboxStep.badge} — {lightboxStep.title}
+              </span>
+              <button
+                type="button"
+                onClick={() => setLightboxStep(null)}
+                className="rounded-lg p-1 text-neutral-400 hover:bg-white/10 hover:text-white"
+                aria-label="Close preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="max-h-[75vh] overflow-y-auto bg-black p-2">
+              <img
+                src={lightboxStep.image}
+                alt={lightboxStep.title}
+                className="mx-auto w-full rounded-xl object-contain"
+              />
+            </div>
+            <p className="border-t border-white/10 px-4 py-3 text-xs text-neutral-300">
+              {lightboxStep.description}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

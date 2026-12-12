@@ -13,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Neon Metropolis | Decentralized Underworld RPG & Tapper',
-  description: 'Standalone Cyberpunk Underworld RPG, Botanical Card Tap Generator, and P2P Bazaar Mesh powered by GREEN.',
+  title: '🎄 Christmas & New Year Giftcard | Baylight Hackathon (BL-EVT-2683)',
+  description:
+    'Send festive Christmas & New Year wishes and support Hackathon ID BL-EVT-2683 on @DecentralisedCommunity_Bot.',
 };
 
 export default function RootLayout({

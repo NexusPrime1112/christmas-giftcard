@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --background: #07110d;
+  --foreground: #f4f5f0;
 }
 
 @theme inline {
@@ -12,9 +12,10 @@
   --font-mono: var(--font-geist-mono);
 }
 
-html, body {
-  background-color: #0a0a0a !important;
-  color: #ededed;
+html,
+body {
+  background-color: #07110d !important;
+  color: #f4f5f0;
   overflow-x: hidden !important;
   max-width: 100vw;
   width: 100%;
@@ -29,28 +30,65 @@ html, body {
   box-sizing: border-box;
 }
 
-/* Mobile high-performance optimizations */
-button, input, select, a {
+button,
+input,
+select,
+a {
   touch-action: manipulation;
 }
 
-.will-change-transform {
-  will-change: transform;
-  transform: translateZ(0);
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.75;
+  }
+  90% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(24px, 108vh, 0) rotate(360deg);
+    opacity: 0;
+  }
 }
 
-/* Custom scrollbars */
+.snowflake {
+  position: fixed;
+  top: -10vh;
+  pointer-events: none;
+  z-index: 1;
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f0f0f;
+  background: #07110d;
 }
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #1f3b2e;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #2f5a46;
 }
