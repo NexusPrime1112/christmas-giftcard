@@ -330,9 +330,17 @@ export default function WinterCarnivalGame({
   const keysRef = useRef<Record<string, boolean>>({});
   const joyVecRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const joyActiveRef = useRef<boolean>(false);
-  const camOrbitRef = useRef<{ yaw: number; pitch: number; dragging: boolean; lastX: number; lastY: number }>({
+  const camOrbitRef = useRef<{
+    yaw: number;
+    pitch: number;
+    distOffset: number;
+    dragging: boolean;
+    lastX: number;
+    lastY: number;
+  }>({
     yaw: 0,
     pitch: 0.55,
+    distOffset: 0,
     dragging: false,
     lastX: 0,
     lastY: 0,
@@ -469,6 +477,8 @@ export default function WinterCarnivalGame({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.style.display = 'block';
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
@@ -1083,10 +1093,15 @@ export default function WinterCarnivalGame({
 
       // Smooth 3D Orbit & Preset Camera
       const mode = cameraModeRef.current;
-      const baseDist =
-        mode === 'close' ? 9.5 : mode === 'aerial' ? 30 : playerRideRef.current === 'ferris' ? 22 : 16;
-      const pitch =
-        mode === 'aerial' ? Math.max(0.85, camOrbitRef.current.pitch) : camOrbitRef.current.pitch;
+      const baseDist = Math.max(
+        6,
+        Math.min(
+          42,
+          (mode === 'close' ? 9.5 : mode === 'aerial' ? 30 : playerRideRef.current === 'ferris' ? 22 : 16) +
+            camOrbitRef.current.distOffset
+        )
+      );
+      const pitch = camOrbitRef.current.pitch;
       const horizDist = Math.cos(pitch) * baseDist;
       const camX = playerBuilt.group.position.x + Math.sin(yaw) * horizDist;
       const camZ = playerBuilt.group.position.z + Math.cos(yaw) * horizDist;
@@ -1245,6 +1260,9 @@ export default function WinterCarnivalGame({
         <div
           ref={mountRef}
           onPointerDown={(e) => {
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {}
             camOrbitRef.current.dragging = true;
             camOrbitRef.current.lastX = e.clientX;
             camOrbitRef.current.lastY = e.clientY;
@@ -1255,20 +1273,26 @@ export default function WinterCarnivalGame({
             const dy = e.clientY - camOrbitRef.current.lastY;
             camOrbitRef.current.lastX = e.clientX;
             camOrbitRef.current.lastY = e.clientY;
-            camOrbitRef.current.yaw -= dx * 0.007;
+            camOrbitRef.current.yaw -= dx * 0.008;
             camOrbitRef.current.pitch = Math.max(
-              0.15,
-              Math.min(1.25, camOrbitRef.current.pitch + dy * 0.005)
+              0.12,
+              Math.min(1.38, camOrbitRef.current.pitch + dy * 0.006)
             );
           }}
-          onPointerUp={() => {
+          onPointerUp={(e) => {
+            try {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            } catch {}
             camOrbitRef.current.dragging = false;
           }}
           onPointerCancel={() => {
             camOrbitRef.current.dragging = false;
           }}
-          onPointerLeave={() => {
-            camOrbitRef.current.dragging = false;
+          onWheel={(e) => {
+            camOrbitRef.current.distOffset = Math.max(
+              -8,
+              Math.min(18, camOrbitRef.current.distOffset + e.deltaY * 0.015)
+            );
           }}
           className="h-full w-full touch-none cursor-grab active:cursor-grabbing"
         />
