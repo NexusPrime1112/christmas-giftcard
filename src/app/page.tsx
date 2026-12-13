@@ -334,9 +334,9 @@ export default function GiftcardHackathonPage() {
             Season&apos;s Greetings &amp; Warm Wishes
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            🎄 Merry Christmas &amp;{' '}
+            🎄 Festive Giftcard &amp;{' '}
             <span className="bg-gradient-to-r from-emerald-300 via-amber-200 to-rose-300 bg-clip-text text-transparent">
-              Happy New Year!
+              Hackathon
             </span>
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-neutral-300 sm:text-base">
