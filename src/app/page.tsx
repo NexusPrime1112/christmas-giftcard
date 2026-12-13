@@ -82,18 +82,20 @@ const ALL_GUIDE_STEPS: GuideStep[] = [
   },
 ];
 
-const DIRECT_LINK_STEPS: GuideStep[] = ALL_GUIDE_STEPS.slice(3).map((step, idx) => ({
-  ...step,
-  badge: `Step ${idx + 1}`,
-  title:
-    idx === 0
-      ? 'Tap "Open Direct Link in Telegram"'
-      : step.title,
-  description:
-    idx === 0
-      ? 'First, tap "Open Direct Link in Telegram" to jump straight to the hackathon, then tap "Enter Someone\'s Hackathon ID".'
-      : step.description,
-}));
+const DIRECT_LINK_STEPS: GuideStep[] = [
+  {
+    id: 0,
+    image: './guide/direct-step1.jpg',
+    badge: 'Step 1',
+    title: 'Tap "Open Direct Link in Telegram"',
+    description:
+      'First, copy BL-EVT-2683 and tap the blue-green "Open Direct Link in Telegram" button.',
+  },
+  ...ALL_GUIDE_STEPS.slice(3).map((step, idx) => ({
+    ...step,
+    badge: `Step ${idx + 2}`,
+  })),
+];
 
 const CARD_THEMES = [
   {
@@ -319,7 +321,7 @@ export default function GiftcardHackathonPage() {
               }`}
             >
               <Link2 className="h-3.5 w-3.5" />
-              Direct Link View (3 Steps)
+              Direct Link View (4 Steps)
             </button>
           </div>
         </div>
@@ -772,7 +774,7 @@ export default function GiftcardHackathonPage() {
               </h3>
               <ul className="space-y-3">
                 <li className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
-                  <span className="block font-bold text-emerald-300">Option A — Via Direct Link (3 Steps)</span>
+                  <span className="block font-bold text-emerald-300">Option A — Via Direct Link (4 Steps)</span>
                   <span className="mt-1 block">
                     Click{' '}
                     <a
@@ -823,14 +825,14 @@ export default function GiftcardHackathonPage() {
                 ) : (
                   <>
                     <Link2 className="h-4 w-4 text-emerald-400" />
-                    Opened via Direct Link — Quick 3-Step Guide
+                    Opened via Direct Link — Quick 4-Step Guide
                   </>
                 )}
               </div>
               <h2 className="text-2xl font-bold text-white">
                 {mode === 'telegram'
                   ? 'Step-by-Step Telegram Bot Guide (All 6 Screenshots)'
-                  : 'Quick Direct Link Guide (Last 3 Screenshots)'}
+                  : 'Quick Direct Link Guide (4 Screenshots)'}
               </h2>
               <p className="mt-1 text-xs text-neutral-400">
                 Detected environment:{' '}

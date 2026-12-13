@@ -1,6 +1,7 @@
-const CACHE_NAME = 'baylight-giftcard-offline-v1';
+const CACHE_NAME = 'baylight-giftcard-offline-v2';
 const CORE_ASSETS = [
   './',
+  './guide/direct-step1.jpg',
   './guide/step1.jpg',
   './guide/step2.jpg',
   './guide/step3.jpg',

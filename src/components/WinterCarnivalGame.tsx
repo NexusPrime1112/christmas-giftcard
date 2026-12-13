@@ -209,18 +209,24 @@ function getCarouselHorsePos(spinAngle: number, seatIdx: number) {
 const IN_GAME_DIRECT_STEPS = [
   {
     step: 'Step 1',
-    img: './guide/step4.jpg',
+    img: './guide/direct-step1.jpg',
     title: 'Tap "Open Direct Link in Telegram"',
-    desc: 'First, tap "Open Direct Link in Telegram" above to open the hackathon, then tap "Enter Someone\'s Hackathon ID".',
+    desc: 'First, copy BL-EVT-2683 and tap "Open Direct Link in Telegram" above.',
   },
   {
     step: 'Step 2',
+    img: './guide/step4.jpg',
+    title: 'Tap "Enter Someone\'s Hackathon ID"',
+    desc: 'In Telegram, tap the green "Enter Someone\'s Hackathon ID" button.',
+  },
+  {
+    step: 'Step 3',
     img: './guide/step5.jpg',
     title: 'Enter BL-EVT-2683 & Send',
     desc: 'Type BL-EVT-2683 in the message box and tap Send.',
   },
   {
-    step: 'Step 3',
+    step: 'Step 4',
     img: './guide/step6.jpg',
     title: 'Recorded! Tap Participate',
     desc: 'Your support is recorded! Now tap Participate in the bot to get your own Unique ID & claim hackathon rewards.',
@@ -246,7 +252,24 @@ const IN_GAME_TELEGRAM_STEPS = [
     title: 'Select /hakathon1',
     desc: 'Tap "Hackathon 1: Giftcard Networking (/hakathon1)".',
   },
-  ...IN_GAME_DIRECT_STEPS.map((s, i) => ({ ...s, step: `Step ${i + 4}` })),
+  {
+    step: 'Step 4',
+    img: './guide/step4.jpg',
+    title: 'Tap "Enter Someone\'s Hackathon ID"',
+    desc: 'In Telegram, tap the green "Enter Someone\'s Hackathon ID" button.',
+  },
+  {
+    step: 'Step 5',
+    img: './guide/step5.jpg',
+    title: 'Enter BL-EVT-2683 & Send',
+    desc: 'Type BL-EVT-2683 in the message box and tap Send.',
+  },
+  {
+    step: 'Step 6',
+    img: './guide/step6.jpg',
+    title: 'Recorded! Tap Participate',
+    desc: 'Your support is recorded! Now tap Participate in the bot to get your own Unique ID & claim hackathon rewards.',
+  },
 ];
 
 export default function WinterCarnivalGame({
@@ -1475,7 +1498,7 @@ export default function WinterCarnivalGame({
                       guideMode === 'direct' ? 'bg-emerald-500/25 text-emerald-200' : 'text-neutral-400'
                     }`}
                   >
-                    Direct Link (3 Steps)
+                    Direct Link (4 Steps)
                   </button>
                   <button
                     type="button"
