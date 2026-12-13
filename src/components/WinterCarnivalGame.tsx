@@ -6,7 +6,6 @@ import {
   Copy,
   ExternalLink,
   Gift,
-  Info,
   Send,
   Shirt,
   Sparkles,
@@ -207,6 +206,49 @@ function getCarouselHorsePos(spinAngle: number, seatIdx: number) {
   };
 }
 
+const IN_GAME_DIRECT_STEPS = [
+  {
+    step: 'Step 1',
+    img: './guide/step4.jpg',
+    title: 'Tap "Enter Someone\'s Hackathon ID"',
+    desc: 'Open the Direct Link below and tap "Enter Someone\'s Hackathon ID".',
+  },
+  {
+    step: 'Step 2',
+    img: './guide/step5.jpg',
+    title: 'Enter BL-EVT-2683 & Send',
+    desc: 'Type BL-EVT-2683 in the message box and tap Send.',
+  },
+  {
+    step: 'Step 3',
+    img: './guide/step6.jpg',
+    title: 'Recorded! Tap Participate',
+    desc: 'Your support is recorded! Now tap Participate in the bot to get your own Unique ID & claim hackathon rewards.',
+  },
+];
+
+const IN_GAME_TELEGRAM_STEPS = [
+  {
+    step: 'Step 1',
+    img: './guide/step1.jpg',
+    title: 'Start @DecentralisedCommunity_Bot',
+    desc: 'Search @DecentralisedCommunity_Bot in Telegram and tap Start Bot.',
+  },
+  {
+    step: 'Step 2',
+    img: './guide/step2.jpg',
+    title: 'Open Menu',
+    desc: 'Tap the blue Menu button at the bottom-left.',
+  },
+  {
+    step: 'Step 3',
+    img: './guide/step3.jpg',
+    title: 'Select /hakathon1',
+    desc: 'Tap "Hackathon 1: Giftcard Networking (/hakathon1)".',
+  },
+  ...IN_GAME_DIRECT_STEPS.map((s, i) => ({ ...s, step: `Step ${i + 4}` })),
+];
+
 export default function WinterCarnivalGame({
   isOpen,
   onClose,
@@ -230,6 +272,7 @@ export default function WinterCarnivalGame({
   >([]);
   const [showCostumePicker, setShowCostumePicker] = useState<boolean>(false);
   const [showSupportModal, setShowSupportModal] = useState<boolean>(false);
+  const [guideMode, setGuideMode] = useState<'direct' | 'telegram'>('direct');
   const [copiedId, setCopiedId] = useState<boolean>(false);
   const [joystickKnob, setJoystickKnob] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isOnline, setIsOnline] = useState<boolean>(true);
@@ -1207,19 +1250,19 @@ export default function WinterCarnivalGame({
           </div>
           <button
             type="button"
+            onClick={() => setShowSupportModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-emerald-400 to-sky-400 px-3 py-1 text-[11px] font-black text-neutral-950 shadow-lg shadow-emerald-500/25 transition hover:brightness-110 active:scale-95 sm:text-xs"
+          >
+            <Trophy className="h-3.5 w-3.5" />
+            <span>Claim Reward &amp; Join</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowCostumePicker((v) => !v)}
             className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/20 sm:text-xs"
           >
             <Shirt className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Costume</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowSupportModal(true)}
-            className="inline-flex items-center gap-1 rounded-xl border border-sky-400/40 bg-sky-500/20 px-2.5 py-1 text-[11px] font-bold text-sky-200 hover:bg-sky-500/35 sm:text-xs"
-          >
-            <Info className="h-3.5 w-3.5" />
-            Support {hackathonId}
           </button>
           <button
             type="button"
@@ -1345,65 +1388,132 @@ export default function WinterCarnivalGame({
         </div>
       </div>
 
-      {/* In-Game Hackathon Details & Direct Support Modal */}
+      {/* In-Game Claim Reward, Participate & Support Modal with Screenshots */}
       {showSupportModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-4"
           onClick={() => setShowSupportModal(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl border border-emerald-400/30 bg-[#081711] p-5 shadow-2xl"
+            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-emerald-400/35 bg-[#081711] p-4 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-base font-bold text-white">
-                🎄 Support Baylight Hackathon
-              </h3>
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                  🏆 Score: {score} • Gifts: {giftsCollected}
+                </span>
+                <h3 className="mt-1.5 text-lg font-extrabold text-white sm:text-xl">
+                  🎁 Claim Your Reward &amp; Join the Hackathon!
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowSupportModal(false)}
-                className="rounded-lg p-1 text-neutral-400 hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-1.5 text-neutral-400 hover:bg-white/10 hover:text-white"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="mt-4 space-y-3 text-xs text-neutral-300">
-              <p>
-                Your progress (Best Score: <strong className="text-emerald-300">{highScore}</strong>,
-                Total Gifts: <strong className="text-amber-300">{totalSavedGifts}</strong>) is saved
-                locally on your device!
+            <div className="mt-4 space-y-4 text-xs text-neutral-200">
+              <p className="leading-relaxed text-neutral-300">
+                Support our entry by entering{' '}
+                <strong className="text-emerald-300">{hackathonId}</strong> in{' '}
+                <span className="font-mono text-sky-300">{botHandle}</span> — then tap{' '}
+                <strong className="text-white">Participate</strong> inside the bot to get your own
+                Unique Hackathon ID and compete for bounty prize pools, paid tech roles,
+                internships, and verified certificates!
               </p>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-black/50 p-3">
-                <code className="font-mono text-xl font-black text-white">{hackathonId}</code>
-                <button
-                  type="button"
-                  onClick={copyId}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-neutral-950"
+              {/* Copy ID + Direct Link */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-black/50 p-3">
+                  <div>
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                      Unique Hackathon ID
+                    </span>
+                    <code className="font-mono text-lg font-black text-white">{hackathonId}</code>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={copyId}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-neutral-950"
+                  >
+                    {copiedId ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedId ? 'Copied!' : 'Copy ID'}
+                  </button>
+                </div>
+
+                <a
+                  href={directLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 px-4 py-3 text-center text-xs font-black text-neutral-950 shadow-lg transition hover:brightness-110 sm:text-sm"
                 >
-                  {copiedId ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedId ? 'Copied!' : 'Copy ID'}
-                </button>
+                  <Send className="h-4 w-4 shrink-0" />
+                  <span>Open Direct Link in Telegram</span>
+                  <ExternalLink className="h-4 w-4 shrink-0" />
+                </a>
               </div>
 
-              <p>
-                Click the Direct Link below to open{' '}
-                <span className="font-mono text-emerald-300">{botHandle}</span>, tap{' '}
-                <strong className="text-white">Enter Someone&apos;s Hackathon ID</strong>, and send{' '}
-                <strong className="text-white">{hackathonId}</strong>!
-              </p>
+              {/* Direct Link raw copyable display */}
+              <div className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-[11px] font-mono text-sky-300 break-all">
+                🔗 Direct Link: {directLink}
+              </div>
 
-              <a
-                href={directLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 px-4 py-3 text-sm font-bold text-neutral-950"
-              >
-                <Send className="h-4 w-4" />
-                Open Direct Link in Telegram
-                <ExternalLink className="h-4 w-4" />
-              </a>
+              {/* Screenshot Guide Switcher */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <h4 className="text-sm font-bold text-white">
+                  📸 Exact Steps to Support &amp; Participate:
+                </h4>
+                <div className="flex gap-1 rounded-xl border border-white/10 bg-black/40 p-1 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setGuideMode('direct')}
+                    className={`rounded-lg px-2.5 py-1 font-semibold ${
+                      guideMode === 'direct' ? 'bg-emerald-500/25 text-emerald-200' : 'text-neutral-400'
+                    }`}
+                  >
+                    Direct Link (3 Steps)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGuideMode('telegram')}
+                    className={`rounded-lg px-2.5 py-1 font-semibold ${
+                      guideMode === 'telegram' ? 'bg-sky-500/25 text-sky-200' : 'text-neutral-400'
+                    }`}
+                  >
+                    Full Telegram (6 Steps)
+                  </button>
+                </div>
+              </div>
+
+              {/* Screenshots Grid */}
+              <div className="grid gap-3 sm:grid-cols-3">
+                {(guideMode === 'direct' ? IN_GAME_DIRECT_STEPS : IN_GAME_TELEGRAM_STEPS).map((s) => (
+                  <div
+                    key={`${guideMode}-${s.step}`}
+                    className="overflow-hidden rounded-2xl border border-white/10 bg-black/45"
+                  >
+                    <div className="relative aspect-[9/16] w-full bg-black">
+                      <img
+                        src={s.img}
+                        alt={s.title}
+                        className="h-full w-full object-cover object-top"
+                        loading="lazy"
+                      />
+                      <span className="absolute left-2 top-2 rounded-full bg-black/80 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                        {s.step}
+                      </span>
+                    </div>
+                    <div className="p-2.5">
+                      <p className="text-xs font-bold text-white">{s.title}</p>
+                      <p className="mt-1 text-[11px] leading-snug text-neutral-300">{s.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
