@@ -232,8 +232,10 @@ export default function WinterCarnivalGame({
   const [showSupportModal, setShowSupportModal] = useState<boolean>(false);
   const [copiedId, setCopiedId] = useState<boolean>(false);
   const [joystickKnob, setJoystickKnob] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isOnline, setIsOnline] = useState<boolean>(true);
 
   const keysRef = useRef<Record<string, boolean>>({});
+  const isOnlineRef = useRef<boolean>(true);
   const joyVecRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const joyActiveRef = useRef<boolean>(false);
   const costumeRef = useRef<Costume>(COSTUMES[0]);
@@ -245,6 +247,22 @@ export default function WinterCarnivalGame({
     totalGifts: 0,
     ridesTaken: 0,
   });
+
+  // Track browser online/offline status: show simulated players only when online
+  useEffect(() => {
+    const syncOnline = () => {
+      const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
+      isOnlineRef.current = online;
+      setIsOnline(online);
+    };
+    syncOnline();
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOnline);
+    return () => {
+      window.removeEventListener('online', syncOnline);
+      window.removeEventListener('offline', syncOnline);
+    };
+  }, []);
 
   // Load saved local progress once
   useEffect(() => {
@@ -713,83 +731,85 @@ export default function WinterCarnivalGame({
         }
       }
 
-      // Update bots
-      for (const bot of bots) {
-        bot.chatTimer -= dt;
-        if (bot.chatTimer <= 0) {
-          if (bot.chat) {
-            bot.chat = '';
-            bot.chatTimer = 4 + Math.random() * 6;
+      // Update bots only when online
+      if (isOnlineRef.current) {
+        for (const bot of bots) {
+          bot.chatTimer -= dt;
+          if (bot.chatTimer <= 0) {
+            if (bot.chat) {
+              bot.chat = '';
+              bot.chatTimer = 4 + Math.random() * 6;
+            } else {
+              bot.chat = BOT_CHATS[Math.floor(Math.random() * BOT_CHATS.length)];
+              bot.chatTimer = 2.8;
+            }
+          }
+
+          if (bot.ride !== 'none') {
+            bot.rideTimer -= dt;
+            if (bot.ride === 'train') {
+              const p = getTrainCarPos(trainAngle, (bot.rideSeatIndex % 3) + 1);
+              bot.x = p.x;
+              bot.y = p.y - 8;
+            } else if (bot.ride === 'ferris') {
+              const p = getFerrisGondolaPos(ferrisAngle, bot.rideSeatIndex);
+              bot.x = p.x;
+              bot.y = p.y;
+            } else if (bot.ride === 'carousel') {
+              const p = getCarouselHorsePos(carouselAngle, bot.rideSeatIndex);
+              bot.x = p.x;
+              bot.y = p.y;
+            }
+            if (bot.rideTimer <= 0) {
+              bot.ride = 'none';
+              bot.y += 50;
+              bot.targetX = 180 + Math.random() * (WORLD_W - 360);
+              bot.targetY = 180 + Math.random() * (WORLD_H - 360);
+            }
+            continue;
+          }
+
+          const dx = bot.targetX - bot.x;
+          const dy = bot.targetY - bot.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 24) {
+            const roll = Math.random();
+            if (roll < 0.08) {
+              bot.ride = 'train';
+              bot.rideTimer = 7 + Math.random() * 7;
+            } else if (roll < 0.14) {
+              bot.ride = 'ferris';
+              bot.rideTimer = 6 + Math.random() * 6;
+            } else if (roll < 0.2) {
+              bot.ride = 'carousel';
+              bot.rideTimer = 6 + Math.random() * 6;
+            } else {
+              const g = collectibles[Math.floor(Math.random() * collectibles.length)];
+              bot.targetX = g ? g.x : 200 + Math.random() * (WORLD_W - 400);
+              bot.targetY = g ? g.y : 200 + Math.random() * (WORLD_H - 400);
+            }
           } else {
-            bot.chat = BOT_CHATS[Math.floor(Math.random() * BOT_CHATS.length)];
-            bot.chatTimer = 2.8;
+            const bSpeed = 145 + (bot.id % 4) * 16;
+            bot.x += (dx / dist) * bSpeed * dt;
+            bot.y += (dy / dist) * bSpeed * dt;
+            if (Math.random() < 0.3) {
+              trails.push({
+                x: bot.x,
+                y: bot.y + 15,
+                color: bot.costume.boardColor,
+                life: 0.35,
+              });
+            }
           }
-        }
 
-        if (bot.ride !== 'none') {
-          bot.rideTimer -= dt;
-          if (bot.ride === 'train') {
-            const p = getTrainCarPos(trainAngle, (bot.rideSeatIndex % 3) + 1);
-            bot.x = p.x;
-            bot.y = p.y - 8;
-          } else if (bot.ride === 'ferris') {
-            const p = getFerrisGondolaPos(ferrisAngle, bot.rideSeatIndex);
-            bot.x = p.x;
-            bot.y = p.y;
-          } else if (bot.ride === 'carousel') {
-            const p = getCarouselHorsePos(carouselAngle, bot.rideSeatIndex);
-            bot.x = p.x;
-            bot.y = p.y;
-          }
-          if (bot.rideTimer <= 0) {
-            bot.ride = 'none';
-            bot.y += 50;
-            bot.targetX = 180 + Math.random() * (WORLD_W - 360);
-            bot.targetY = 180 + Math.random() * (WORLD_H - 360);
-          }
-          continue;
-        }
-
-        const dx = bot.targetX - bot.x;
-        const dy = bot.targetY - bot.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 24) {
-          const roll = Math.random();
-          if (roll < 0.08) {
-            bot.ride = 'train';
-            bot.rideTimer = 7 + Math.random() * 7;
-          } else if (roll < 0.14) {
-            bot.ride = 'ferris';
-            bot.rideTimer = 6 + Math.random() * 6;
-          } else if (roll < 0.2) {
-            bot.ride = 'carousel';
-            bot.rideTimer = 6 + Math.random() * 6;
-          } else {
-            const g = collectibles[Math.floor(Math.random() * collectibles.length)];
-            bot.targetX = g ? g.x : 200 + Math.random() * (WORLD_W - 400);
-            bot.targetY = g ? g.y : 200 + Math.random() * (WORLD_H - 400);
-          }
-        } else {
-          const bSpeed = 145 + (bot.id % 4) * 16;
-          bot.x += (dx / dist) * bSpeed * dt;
-          bot.y += (dy / dist) * bSpeed * dt;
-          if (Math.random() < 0.3) {
-            trails.push({
-              x: bot.x,
-              y: bot.y + 15,
-              color: bot.costume.boardColor,
-              life: 0.35,
-            });
-          }
-        }
-
-        for (let i = collectibles.length - 1; i >= 0; i--) {
-          const c = collectibles[i];
-          if (Math.hypot(bot.x - c.x, bot.y - c.y) < 28) {
-            bot.score += c.points;
-            collectibles.splice(i, 1);
-            collectibles.push(makeGift());
-            break;
+          for (let i = collectibles.length - 1; i >= 0; i--) {
+            const c = collectibles[i];
+            if (Math.hypot(bot.x - c.x, bot.y - c.y) < 28) {
+              bot.score += c.points;
+              collectibles.splice(i, 1);
+              collectibles.push(makeGift());
+              break;
+            }
           }
         }
       }
@@ -822,7 +842,9 @@ export default function WinterCarnivalGame({
             emoji: costumeRef.current.emoji,
             isYou: true,
           },
-          ...bots.map((b) => ({ name: b.name, score: b.score, emoji: b.costume.emoji })),
+          ...(isOnlineRef.current
+            ? bots.map((b) => ({ name: b.name, score: b.score, emoji: b.costume.emoji }))
+            : []),
         ]
           .sort((a, b) => b.score - a.score)
           .slice(0, 5);
@@ -1059,26 +1081,28 @@ export default function WinterCarnivalGame({
         ctx.fillText(c.emoji, c.x, c.y + bob);
       }
 
-      // Depth-sort Trees, Bots, and Player by Y for true 3D occlusion!
+      // Depth-sort Trees, Bots (only when online), and Player by Y for true 3D occlusion!
       const renderables: { y: number; draw: () => void }[] = [
         ...trees.map((t) => ({
           y: t.y + 12,
           draw: () => draw3DTree(t.x, t.y, t.scale, timeSec),
         })),
-        ...bots.map((bot) => ({
-          y: bot.y,
-          draw: () =>
-            draw3DCharacter(
-              bot.x,
-              bot.y,
-              bot.costume,
-              bot.name,
-              false,
-              bot.ride === 'none',
-              Math.sin(timeSec * 4 + bot.id) * 2,
-              bot.chat
-            ),
-        })),
+        ...(isOnlineRef.current
+          ? bots.map((bot) => ({
+              y: bot.y,
+              draw: () =>
+                draw3DCharacter(
+                  bot.x,
+                  bot.y,
+                  bot.costume,
+                  bot.name,
+                  false,
+                  bot.ride === 'none',
+                  Math.sin(timeSec * 4 + bot.id) * 2,
+                  bot.chat
+                ),
+            }))
+          : []),
         {
           y: player.y,
           draw: () =>
@@ -1168,7 +1192,7 @@ export default function WinterCarnivalGame({
           </span>
           <span className="inline-flex items-center gap-1 text-[11px] text-sky-300 sm:text-xs">
             <Users className="h-3.5 w-3.5" />
-            16 Surfing
+            {isOnline ? '16 Surfing' : 'Offline Solo'}
           </span>
         </div>
 
