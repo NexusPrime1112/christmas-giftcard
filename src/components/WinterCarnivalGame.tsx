@@ -210,8 +210,8 @@ const IN_GAME_DIRECT_STEPS = [
   {
     step: 'Step 1',
     img: './guide/step4.jpg',
-    title: 'Tap "Enter Someone\'s Hackathon ID"',
-    desc: 'Open the Direct Link below and tap "Enter Someone\'s Hackathon ID".',
+    title: 'Tap "Open Direct Link in Telegram"',
+    desc: 'First, tap "Open Direct Link in Telegram" above to open the hackathon, then tap "Enter Someone\'s Hackathon ID".',
   },
   {
     step: 'Step 2',

@@ -85,9 +85,13 @@ const ALL_GUIDE_STEPS: GuideStep[] = [
 const DIRECT_LINK_STEPS: GuideStep[] = ALL_GUIDE_STEPS.slice(3).map((step, idx) => ({
   ...step,
   badge: `Step ${idx + 1}`,
+  title:
+    idx === 0
+      ? 'Tap "Open Direct Link in Telegram"'
+      : step.title,
   description:
     idx === 0
-      ? 'Click the Direct Link above to jump straight to the hackathon in Telegram, then tap "Enter Someone\'s Hackathon ID".'
+      ? 'First, tap "Open Direct Link in Telegram" to jump straight to the hackathon, then tap "Enter Someone\'s Hackathon ID".'
       : step.description,
 }));
 
