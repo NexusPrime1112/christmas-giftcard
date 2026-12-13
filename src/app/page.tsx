@@ -492,29 +492,46 @@ export default function GiftcardHackathonPage() {
 
           {/* Right: Quick Giftcard Info & Jump to Rewards / Support */}
           <aside className="flex flex-col justify-between gap-5 lg:col-span-5">
-            <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/60 to-black/60 p-6 shadow-xl">
+            <div className="min-w-0 rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/60 to-black/60 p-5 shadow-xl sm:p-6">
               <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-200">
                 🌐 Baylight — Decentralised Network
               </div>
               <h2 className="text-xl font-bold text-white">
-                What is This Hackathon?
+                Why Participate &amp; Launch Your Coin?
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-neutral-300">
-                <strong className="text-white">Christmas &amp; New Year Giftcard Networking</strong> is
-                a campus-to-global builder challenge by <strong className="text-emerald-300">Baylight</strong>.
-                Instead of coding alone, builders share festive giftcards, connect across colleges,
-                and grow their Network Reputation.
+              <p className="mt-2 text-xs leading-relaxed text-neutral-300 sm:text-sm">
+                Joining this <strong className="text-white">Giftcard Networking Hackathon</strong> is
+                your gateway to <strong className="text-emerald-300">launch your own coin &amp; project</strong> in
+                Hackathon 3 with <strong className="text-amber-200">Baylight&apos;s Guaranteed Marketing Team</strong>{' '}
+                (no upfront cost — pay only after you earn!).
               </p>
-              <div className="mt-4 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3.5 text-xs text-amber-100">
-                📅 <strong>Winner Decided:</strong> January 10, 2027 • Every connection counts toward
-                both Community &amp; Individual leaderboards!
+
+              <div className="mt-3.5 space-y-2 text-xs text-neutral-200">
+                <div className="rounded-xl border border-emerald-400/25 bg-black/35 p-3">
+                  <strong className="text-emerald-300">👥 Join Any Network to Earn:</strong> You must
+                  be a member of a network (any community counts — or join one inside the bot!).
+                  Communities also unlock <strong>bigger &amp; centralized rewards</strong> from the
+                  decentralised network.
+                </div>
+                <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-3 text-amber-100">
+                  <strong>📱 50+ Followers = Instant Earning:</strong> Anyone with{' '}
+                  <strong>50+ social media followers</strong> can earn micro &amp; mini rewards —{' '}
+                  <strong>more followers = bigger rewards!</strong>
+                </div>
+                <div className="rounded-xl border border-sky-400/25 bg-sky-500/10 p-3 text-sky-100">
+                  <strong>🚀 How to Join:</strong> Open{' '}
+                  <span className="font-mono text-white">{BOT_HANDLE}</span> → tap{' '}
+                  <strong>Start</strong> → <strong>open the Mini App &amp; fill your details</strong>,
+                  or tap the <strong>Join Network</strong> button directly in the bot!
+                </div>
               </div>
-              <div className="mt-5 flex flex-wrap gap-2.5">
+
+              <div className="mt-4 flex flex-wrap gap-2.5">
                 <a
                   href="#rewards"
                   className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25"
                 >
-                  🏆 See Rewards &amp; Perks
+                  🏆 See All Rewards
                 </a>
                 <a
                   href="#support"
@@ -525,14 +542,13 @@ export default function GiftcardHackathonPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-xs leading-relaxed text-neutral-300">
+            <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-relaxed text-neutral-300 sm:p-5">
               <p className="font-semibold text-white">
-                🌐 Powered by Baylight, a Massive Cross-Campus Community:
+                📅 Key Dates: Jan 5 Meeting • Jan 10 Winners
               </p>
-              <p className="mt-1.5">
-                Baylight already connects thousands of students, builders, and independent
-                communities across campuses — where strong Network Reputation unlocks bounty prize
-                pools, paid tech roles, startup incubation, and leadership fast-tracks.
+              <p className="mt-1">
+                Every verified connection counts toward Community &amp; Individual leaderboards —
+                building your Network Reputation across Baylight&apos;s cross-campus ecosystem.
               </p>
             </div>
           </aside>
