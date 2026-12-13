@@ -16,6 +16,7 @@ import {
   Link2,
 } from 'lucide-react';
 import { isTelegramEnv } from '@/lib/telegramStorage';
+import WinterCarnivalGame from '@/components/WinterCarnivalGame';
 
 const HACKATHON_ID = 'BL-EVT-2683';
 const BOT_HANDLE = '@DecentralisedCommunity_Bot';
@@ -148,6 +149,7 @@ export default function GiftcardHackathonPage() {
   const [message, setMessage] = useState(GREETING_PRESETS[0]);
   const [themeId, setThemeId] = useState<(typeof CARD_THEMES)[number]['id']>('emerald');
   const [giftOpened, setGiftOpened] = useState(false);
+  const [gameOpen, setGameOpen] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -201,6 +203,9 @@ export default function GiftcardHackathonPage() {
         colors: ['#10b981', '#ef4444', '#f59e0b', '#ffffff'],
       });
     } catch {}
+    setTimeout(() => {
+      setGameOpen(true);
+    }, 320);
   };
 
   const copyText = async (text: string, setter: (v: boolean) => void) => {
@@ -353,7 +358,7 @@ export default function GiftcardHackathonPage() {
                     className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-neutral-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-300 active:scale-95"
                   >
                     <Sparkles className="h-4 w-4" />
-                    {giftOpened ? 'Celebrate Again!' : 'Unwrap Giftcard 🎉'}
+                    {giftOpened ? 'Celebrate & Play Carnival 🎮' : 'Unwrap & Celebrate 🎉'}
                   </button>
                 </div>
               </div>
@@ -908,6 +913,13 @@ export default function GiftcardHackathonPage() {
           </div>
         </div>
       )}
+      {/* Playable Winter Carnival Mini-Game */}
+      <WinterCarnivalGame
+        isOpen={gameOpen}
+        onClose={() => setGameOpen(false)}
+        playerName={recipient || 'You'}
+        hackathonId={HACKATHON_ID}
+      />
     </div>
   );
 }
