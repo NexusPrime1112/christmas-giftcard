@@ -15,11 +15,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: '🎄 Merry Christmas & Happy New Year! | Holiday Giftcard, 3D Carnival & Hackathon Rewards',
   description:
-    'Wishing you joy, warmth, and a bright New Year! Unwrap your Holiday Giftcard, play our 3D Winter Carnival, and join the Hackathon with me to earn rewards!',
+    'Unwrap your Giftcard, play 3D Carnival & join the Hackathon with me to earn rewards!',
   openGraph: {
-    title: '🎄 Merry Christmas & Happy New Year! | Holiday Giftcard, 3D Carnival & Hackathon Rewards',
+    title: '🎄 Merry Christmas & Happy New Year! | Giftcard, 3D Carnival & Hackathon',
     description:
-      'Wishing you joy, warmth, and a bright New Year! Unwrap your Holiday Giftcard, play our 3D Winter Carnival, and join the Hackathon with me to earn rewards!',
+      'Unwrap your Giftcard, play 3D Carnival & join the Hackathon with me to earn rewards!',
     type: 'website',
     siteName: 'Holiday Giftcard, 3D Carnival & Hackathon',
   },
