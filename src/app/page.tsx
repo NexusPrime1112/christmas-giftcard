@@ -165,7 +165,20 @@ export default function GiftcardHackathonPage() {
     setDetectedEnv(inTelegram ? 'telegram' : 'direct');
     setMode(initialMode);
 
-    // Hydrate personalized giftcard query params if shared
+    // Hydrate personalized giftcard from URL query params OR saved localStorage
+    try {
+      const savedRaw = localStorage.getItem('baylight_giftcard_v1');
+      if (savedRaw) {
+        const saved = JSON.parse(savedRaw);
+        if (saved.recipient) setRecipient(saved.recipient);
+        if (saved.sender) setSender(saved.sender);
+        if (saved.message) setMessage(saved.message);
+        if (saved.themeId && CARD_THEMES.some((t) => t.id === saved.themeId)) {
+          setThemeId(saved.themeId);
+        }
+      }
+    } catch {}
+
     const qTo = params.get('to');
     const qFrom = params.get('from');
     const qMsg = params.get('msg');
@@ -175,6 +188,11 @@ export default function GiftcardHackathonPage() {
     if (qMsg) setMessage(qMsg);
     if (qTheme && CARD_THEMES.some((t) => t.id === qTheme)) {
       setThemeId(qTheme as (typeof CARD_THEMES)[number]['id']);
+    }
+
+    // Register offline Service Worker (1-time load, cached for offline visits)
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
     // Expand Telegram WebApp viewport if inside Telegram
@@ -190,6 +208,16 @@ export default function GiftcardHackathonPage() {
     () => CARD_THEMES.find((t) => t.id === themeId) ?? CARD_THEMES[0],
     [themeId]
   );
+
+  // Save giftcard customization locally whenever edited
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'baylight_giftcard_v1',
+        JSON.stringify({ recipient, sender, message, themeId })
+      );
+    } catch {}
+  }, [recipient, sender, message, themeId]);
 
   const visibleSteps = mode === 'telegram' ? ALL_GUIDE_STEPS : DIRECT_LINK_STEPS;
 
@@ -667,8 +695,8 @@ export default function GiftcardHackathonPage() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-12">
-            <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/60 to-black/60 p-6 shadow-xl lg:col-span-7">
-              <div className="mb-4 flex items-center justify-between">
+            <div className="min-w-0 rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/60 to-black/60 p-4 shadow-xl sm:p-6 lg:col-span-7">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-widest text-emerald-300">
                   🆔 Support Our Entry — Unique Hackathon ID
                 </span>
@@ -678,8 +706,8 @@ export default function GiftcardHackathonPage() {
               </div>
 
               {/* Copyable ID Box */}
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-black/50 p-4">
-                <code className="font-mono text-2xl font-black tracking-wider text-white sm:text-3xl">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-black/50 p-3.5 sm:p-4">
+                <code className="font-mono text-xl font-black tracking-wider text-white sm:text-3xl">
                   {HACKATHON_ID}
                 </code>
                 <button
@@ -703,26 +731,26 @@ export default function GiftcardHackathonPage() {
 
               <p className="mt-3 text-xs leading-relaxed text-neutral-300">
                 Copy <strong className="text-white">{HACKATHON_ID}</strong>, open{' '}
-                <span className="font-mono text-emerald-300">{BOT_HANDLE}</span>, and send it to
+                <span className="break-all font-mono text-emerald-300">{BOT_HANDLE}</span>, and send it to
                 record your support — then tap <strong className="text-white">Participate</strong>{' '}
                 to claim your own ID and compete for the prize pool!
               </p>
 
               {/* Direct Link CTA */}
-              <div className="mt-5 space-y-2.5">
+              <div className="mt-5 min-w-0 space-y-2.5">
                 <a
                   href={DIRECT_LINK}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 px-5 py-3.5 text-sm font-bold text-neutral-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110 active:scale-[0.99]"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 px-4 py-3.5 text-center text-xs font-bold text-neutral-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110 active:scale-[0.99] sm:px-5 sm:text-sm"
                 >
-                  <Send className="h-4 w-4" />
-                  Open Direct Link in Telegram
-                  <ExternalLink className="h-4 w-4" />
+                  <Send className="h-4 w-4 shrink-0" />
+                  <span>Open Direct Link in Telegram</span>
+                  <ExternalLink className="h-4 w-4 shrink-0" />
                 </a>
 
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs">
-                  <span className="truncate font-mono text-sky-300">{DIRECT_LINK}</span>
+                <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs">
+                  <span className="min-w-0 flex-1 truncate font-mono text-sky-300">{DIRECT_LINK}</span>
                   <button
                     type="button"
                     onClick={() => copyText(DIRECT_LINK, setCopiedLink)}
@@ -734,7 +762,7 @@ export default function GiftcardHackathonPage() {
               </div>
             </div>
 
-            <div className="flex flex-col justify-center rounded-3xl border border-white/10 bg-white/[0.03] p-6 text-xs leading-relaxed text-neutral-300 lg:col-span-5">
+            <div className="min-w-0 flex flex-col justify-center rounded-3xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-relaxed text-neutral-300 sm:p-6 lg:col-span-5">
               <h3 className="mb-3 text-base font-bold text-white">
                 How to Enter Our Hackathon ID:
               </h3>
@@ -919,6 +947,8 @@ export default function GiftcardHackathonPage() {
         onClose={() => setGameOpen(false)}
         playerName={recipient || 'You'}
         hackathonId={HACKATHON_ID}
+        directLink={DIRECT_LINK}
+        botHandle={BOT_HANDLE}
       />
     </div>
   );

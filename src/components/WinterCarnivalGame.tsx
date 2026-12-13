@@ -2,17 +2,18 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Check,
+  Copy,
+  ExternalLink,
   Gift,
+  Info,
+  Send,
+  Shirt,
   Sparkles,
   Train,
+  Trophy,
   Users,
   X,
-  Trophy,
-  ArrowUp,
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  Shirt,
 } from 'lucide-react';
 
 interface WinterCarnivalGameProps {
@@ -20,6 +21,8 @@ interface WinterCarnivalGameProps {
   onClose: () => void;
   playerName?: string;
   hackathonId: string;
+  directLink: string;
+  botHandle: string;
 }
 
 interface Costume {
@@ -100,27 +103,34 @@ const BOT_NAMES = [
 
 const BOT_CHATS = [
   'Merry Christmas! 🎄',
-  'Surfing on ice! 🏄',
+  '3D Ice Surfing! 🏄',
   'Got a gift! 🎁',
   'Choo choo! 🚂',
   'Ferris wheel view! 🎡',
   'Happy New Year! ✨',
   'Love this carnival! ❄️',
-  'Supporting BL-EVT-2683! 🔥',
+  'Support BL-EVT-2683! 🔥',
 ];
+
+const STORAGE_KEY = 'baylight_winter_carnival_save_v1';
+
+interface SavedGameData {
+  costumeId: string;
+  highScore: number;
+  totalGifts: number;
+  ridesTaken: number;
+}
 
 const WORLD_W = 1600;
 const WORLD_H = 1000;
 
-// Train oval track center & radii
 const TRACK_CX = 800;
 const TRACK_CY = 520;
 const TRACK_RX = 560;
 const TRACK_RY = 320;
 
-// Carnival rides positions
-const FERRIS_POS = { x: 420, y: 340, r: 90 };
-const CAROUSEL_POS = { x: 1180, y: 340, r: 78 };
+const FERRIS_POS = { x: 420, y: 350, r: 96 };
+const CAROUSEL_POS = { x: 1180, y: 350, r: 82 };
 
 type RideType = 'none' | 'train' | 'ferris' | 'carousel';
 
@@ -139,8 +149,6 @@ interface BotPlayer {
   name: string;
   x: number;
   y: number;
-  vx: number;
-  vy: number;
   costume: Costume;
   score: number;
   targetX: number;
@@ -150,7 +158,6 @@ interface BotPlayer {
   rideSeatIndex: number;
   chat: string;
   chatTimer: number;
-  facing: number;
 }
 
 interface FloatingText {
@@ -168,6 +175,13 @@ interface SurfTrail {
   life: number;
 }
 
+interface SmokePuff {
+  x: number;
+  y: number;
+  r: number;
+  life: number;
+}
+
 function getTrainCarPos(angle: number, carIndex: number) {
   const carAngle = angle - carIndex * 0.22;
   return {
@@ -181,15 +195,15 @@ function getFerrisGondolaPos(wheelAngle: number, seatIdx: number) {
   const a = wheelAngle + (seatIdx * Math.PI * 2) / 6;
   return {
     x: FERRIS_POS.x + Math.cos(a) * (FERRIS_POS.r - 12),
-    y: FERRIS_POS.y - 30 + Math.sin(a) * (FERRIS_POS.r - 12),
+    y: FERRIS_POS.y - 42 + Math.sin(a) * (FERRIS_POS.r - 12),
   };
 }
 
 function getCarouselHorsePos(spinAngle: number, seatIdx: number) {
   const a = spinAngle + (seatIdx * Math.PI * 2) / 6;
   return {
-    x: CAROUSEL_POS.x + Math.cos(a) * (CAROUSEL_POS.r - 18),
-    y: CAROUSEL_POS.y + Math.sin(a) * (CAROUSEL_POS.r - 28) * 0.65,
+    x: CAROUSEL_POS.x + Math.cos(a) * (CAROUSEL_POS.r - 20),
+    y: CAROUSEL_POS.y + Math.sin(a) * (CAROUSEL_POS.r - 28) * 0.62,
   };
 }
 
@@ -198,24 +212,71 @@ export default function WinterCarnivalGame({
   onClose,
   playerName = 'You',
   hackathonId,
+  directLink,
+  botHandle,
 }: WinterCarnivalGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const joystickBaseRef = useRef<HTMLDivElement | null>(null);
+
   const [selectedCostumeId, setSelectedCostumeId] = useState<string>('santa');
   const [score, setScore] = useState<number>(0);
+  const [highScore, setHighScore] = useState<number>(0);
   const [giftsCollected, setGiftsCollected] = useState<number>(0);
+  const [totalSavedGifts, setTotalSavedGifts] = useState<number>(0);
   const [currentRide, setCurrentRide] = useState<RideType>('none');
   const [nearbyRide, setNearbyRide] = useState<RideType>('none');
-  const [leaderboard, setLeaderboard] = useState<{ name: string; score: number; emoji: string; isYou?: boolean }[]>([]);
+  const [leaderboard, setLeaderboard] = useState<
+    { name: string; score: number; emoji: string; isYou?: boolean }[]
+  >([]);
   const [showCostumePicker, setShowCostumePicker] = useState<boolean>(false);
+  const [showSupportModal, setShowSupportModal] = useState<boolean>(false);
+  const [copiedId, setCopiedId] = useState<boolean>(false);
+  const [joystickKnob, setJoystickKnob] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const keysRef = useRef<Record<string, boolean>>({});
+  const joyVecRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const joyActiveRef = useRef<boolean>(false);
   const costumeRef = useRef<Costume>(COSTUMES[0]);
   const playerRideRef = useRef<RideType>('none');
   const actionTriggerRef = useRef<boolean>(false);
+  const saveRef = useRef<SavedGameData>({
+    costumeId: 'santa',
+    highScore: 0,
+    totalGifts: 0,
+    ridesTaken: 0,
+  });
+
+  // Load saved local progress once
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<SavedGameData>;
+        const cid = parsed.costumeId && COSTUMES.some((c) => c.id === parsed.costumeId) ? parsed.costumeId : 'santa';
+        saveRef.current = {
+          costumeId: cid,
+          highScore: Number(parsed.highScore) || 0,
+          totalGifts: Number(parsed.totalGifts) || 0,
+          ridesTaken: Number(parsed.ridesTaken) || 0,
+        };
+        setSelectedCostumeId(cid);
+        setHighScore(saveRef.current.highScore);
+        setTotalSavedGifts(saveRef.current.totalGifts);
+      }
+    } catch {}
+  }, []);
+
+  const persistSave = (patch: Partial<SavedGameData>) => {
+    saveRef.current = { ...saveRef.current, ...patch };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saveRef.current));
+    } catch {}
+  };
 
   useEffect(() => {
     const found = COSTUMES.find((c) => c.id === selectedCostumeId) || COSTUMES[0];
     costumeRef.current = found;
+    persistSave({ costumeId: found.id });
   }, [selectedCostumeId]);
 
   useEffect(() => {
@@ -253,24 +314,20 @@ export default function WinterCarnivalGame({
     let animId = 0;
     let lastTime = performance.now();
 
-    // Player state
     const player = {
       x: 800,
       y: 620,
-      vx: 0,
-      vy: 0,
       score: 0,
       gifts: 0,
-      facing: 0,
       rideSeat: 1,
       rideBonusTimer: 0,
+      bobPhase: 0,
     };
     playerRideRef.current = 'none';
     setScore(0);
     setGiftsCollected(0);
     setCurrentRide('none');
 
-    // Initialize gifts
     let nextGiftId = 1;
     const makeGift = (): Collectible => {
       const roll = Math.random();
@@ -287,23 +344,14 @@ export default function WinterCarnivalGame({
     };
     const collectibles: Collectible[] = Array.from({ length: 34 }, makeGift);
 
-    // Initialize simulated offline bots with random names & costumes
     const bots: BotPlayer[] = BOT_NAMES.map((name, i) => {
       const startRide: RideType =
-        i === 0 || i === 1
-          ? 'train'
-          : i === 2
-            ? 'ferris'
-            : i === 3
-              ? 'carousel'
-              : 'none';
+        i === 0 || i === 1 ? 'train' : i === 2 ? 'ferris' : i === 3 ? 'carousel' : 'none';
       return {
         id: i + 1,
         name,
         x: 200 + Math.random() * (WORLD_W - 400),
         y: 180 + Math.random() * (WORLD_H - 360),
-        vx: 0,
-        vy: 0,
         costume: COSTUMES[i % COSTUMES.length],
         score: Math.floor(Math.random() * 90) + 20,
         targetX: 200 + Math.random() * (WORLD_W - 400),
@@ -313,21 +361,19 @@ export default function WinterCarnivalGame({
         rideSeatIndex: i % 5,
         chat: Math.random() > 0.65 ? BOT_CHATS[i % BOT_CHATS.length] : '',
         chatTimer: 2 + Math.random() * 4,
-        facing: 0,
       };
     });
 
-    // Decorative trees & snowmen
     const trees = [
-      { x: 180, y: 200 },
-      { x: 250, y: 760 },
-      { x: 600, y: 220 },
-      { x: 1000, y: 210 },
-      { x: 1380, y: 220 },
-      { x: 1420, y: 760 },
-      { x: 640, y: 790 },
-      { x: 960, y: 790 },
-      { x: 800, y: 360 },
+      { x: 180, y: 210, scale: 1.15 },
+      { x: 250, y: 760, scale: 1.0 },
+      { x: 600, y: 220, scale: 1.2 },
+      { x: 1000, y: 210, scale: 1.1 },
+      { x: 1380, y: 220, scale: 1.25 },
+      { x: 1420, y: 760, scale: 1.05 },
+      { x: 640, y: 790, scale: 1.1 },
+      { x: 960, y: 790, scale: 1.0 },
+      { x: 800, y: 340, scale: 1.35 },
     ];
 
     const speedPads = [
@@ -336,102 +382,171 @@ export default function WinterCarnivalGame({
       { x: 1080, y: 520 },
     ];
 
-    const snowflakes = Array.from({ length: 65 }, () => ({
+    const snowflakes = Array.from({ length: 75 }, () => ({
       x: Math.random() * WORLD_W,
       y: Math.random() * WORLD_H,
-      r: 1.5 + Math.random() * 2.5,
-      speed: 18 + Math.random() * 28,
+      r: 1.5 + Math.random() * 2.8,
+      speed: 20 + Math.random() * 30,
     }));
 
     const trails: SurfTrail[] = [];
     const floats: FloatingText[] = [];
+    const smokePuffs: SmokePuff[] = [];
 
     let trainAngle = 0;
     let ferrisAngle = 0;
     let carouselAngle = 0;
     let hudSyncCounter = 0;
+    let smokeTimer = 0;
 
-    const drawCharacter = (
+    // 3D-extruded Christmas tree
+    const draw3DTree = (tx: number, ty: number, scale: number, tSec: number) => {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.scale(scale, scale);
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(8, 16, 30, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3D Trunk cylinder
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-7, 2, 14, 16);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(0, 2, 7, 16);
+
+      // 3 stacked 3D foliage cones
+      const tiers = [
+        { y: 6, w: 30, h: 28, light: '#16a34a', dark: '#14532d' },
+        { y: -12, w: 24, h: 26, light: '#22c55e', dark: '#15803d' },
+        { y: -28, w: 17, h: 24, light: '#4ade80', dark: '#16a34a' },
+      ];
+      for (const tier of tiers) {
+        // Left lit side
+        ctx.fillStyle = tier.light;
+        ctx.beginPath();
+        ctx.moveTo(-tier.w, tier.y);
+        ctx.lineTo(0, tier.y - tier.h);
+        ctx.lineTo(0, tier.y + 4);
+        ctx.closePath();
+        ctx.fill();
+        // Right shaded side for 3D depth
+        ctx.fillStyle = tier.dark;
+        ctx.beginPath();
+        ctx.moveTo(0, tier.y - tier.h);
+        ctx.lineTo(tier.w, tier.y);
+        ctx.lineTo(0, tier.y + 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Twinkling star on top
+      const pulse = 0.85 + Math.sin(tSec * 4 + tx) * 0.2;
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, -54, 5.5 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    // 3D-shaded Character with surfboard & depth
+    const draw3DCharacter = (
       x: number,
       y: number,
       costume: Costume,
       label: string,
       isYou: boolean,
       onBoard: boolean,
+      bobOffset: number,
       chat?: string
     ) => {
       ctx.save();
-      ctx.translate(x, y);
+      ctx.translate(x, y + bobOffset);
 
-      // Surfboard when surfing
+      // Ground shadow
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(3, 19 - bobOffset, 15, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3D Surfboard with rim & gloss
       if (onBoard) {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(0, 16, 22, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = costume.boardColor;
         ctx.beginPath();
-        ctx.ellipse(0, 14, 20, 7, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 14, 21, 7.5, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
 
-      // Shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.25)';
-      ctx.beginPath();
-      ctx.ellipse(0, 18, 13, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Body
+      // 3D Torso with shaded right edge
+      const bodyGrad = ctx.createLinearGradient(-11, 0, 11, 0);
+      bodyGrad.addColorStop(0, costume.bodyColor);
+      bodyGrad.addColorStop(1, '#0f172a');
       ctx.fillStyle = costume.bodyColor;
       ctx.beginPath();
-      ctx.roundRect(-10, -4, 20, 18, 6);
+      ctx.roundRect(-11, -5, 22, 19, 7);
       ctx.fill();
-
-      // Accent belt / scarf
-      ctx.fillStyle = costume.accentColor;
-      ctx.fillRect(-10, 3, 20, 4);
-
-      // Head
-      ctx.fillStyle = '#fde68a';
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
       ctx.beginPath();
-      ctx.arc(0, -11, 9, 0, Math.PI * 2);
+      ctx.roundRect(1, -5, 10, 19, [0, 7, 7, 0]);
       ctx.fill();
 
-      // Hat
+      // Belt / Scarf
+      ctx.fillStyle = costume.accentColor;
+      ctx.fillRect(-11, 3, 22, 4);
+
+      // 3D Sphere Head
+      const headGrad = ctx.createRadialGradient(-3, -14, 2, 0, -11, 10);
+      headGrad.addColorStop(0, '#fef3c7');
+      headGrad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = headGrad;
+      ctx.beginPath();
+      ctx.arc(0, -11, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3D Cone Hat
       ctx.fillStyle = costume.hatColor;
       ctx.beginPath();
-      ctx.moveTo(-10, -14);
-      ctx.lineTo(10, -14);
-      ctx.lineTo(2, -26);
+      ctx.moveTo(-11, -15);
+      ctx.lineTo(11, -15);
+      ctx.lineTo(2, -28);
       ctx.closePath();
       ctx.fill();
 
       // Pom-pom
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(2, -27, 3, 0, Math.PI * 2);
+      ctx.arc(2, -29, 3.5, 0, Math.PI * 2);
       ctx.fill();
 
       // Nameplate
       ctx.font = isYou ? 'bold 12px sans-serif' : '600 11px sans-serif';
       ctx.textAlign = 'center';
-      const tw = ctx.measureText(label).width + 10;
-      ctx.fillStyle = isYou ? 'rgba(16, 185, 129, 0.9)' : 'rgba(15, 23, 42, 0.72)';
+      const tw = ctx.measureText(label).width + 12;
+      ctx.fillStyle = isYou ? 'rgba(16, 185, 129, 0.92)' : 'rgba(15, 23, 42, 0.78)';
       ctx.beginPath();
-      ctx.roundRect(-tw / 2, -45, tw, 16, 6);
+      ctx.roundRect(-tw / 2, -48, tw, 17, 6);
       ctx.fill();
       ctx.fillStyle = isYou ? '#052e16' : '#f8fafc';
-      ctx.fillText(label, 0, -33);
+      ctx.fillText(label, 0, -35);
 
-      // Chat bubble
       if (chat) {
         ctx.font = '600 11px sans-serif';
         const cw = ctx.measureText(chat).width + 14;
-        ctx.fillStyle = 'rgba(255,255,255,0.94)';
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
         ctx.beginPath();
-        ctx.roundRect(-cw / 2, -68, cw, 19, 8);
+        ctx.roundRect(-cw / 2, -71, cw, 20, 8);
         ctx.fill();
         ctx.fillStyle = '#0f172a';
-        ctx.fillText(chat, 0, -55);
+        ctx.fillText(chat, 0, -57);
       }
 
       ctx.restore();
@@ -441,41 +556,56 @@ export default function WinterCarnivalGame({
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      // Resize canvas cleanly to container
       const rect = canvas.getBoundingClientRect();
       if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
-        canvas.width = Math.max(320, Math.floor(rect.width));
+        canvas.width = Math.max(300, Math.floor(rect.width));
         canvas.height = Math.max(240, Math.floor(rect.height));
       }
 
-      // Advance rides
       trainAngle += dt * 0.42;
       ferrisAngle += dt * 0.55;
       carouselAngle += dt * 1.1;
+      player.bobPhase += dt * 6;
 
-      // Handle player movement or ride
+      // Train steam puffs
+      smokeTimer += dt;
+      if (smokeTimer > 0.18) {
+        smokeTimer = 0;
+        const eng = getTrainCarPos(trainAngle, 0);
+        smokePuffs.push({ x: eng.x, y: eng.y - 26, r: 5, life: 1.0 });
+      }
+      for (let i = smokePuffs.length - 1; i >= 0; i--) {
+        smokePuffs[i].y -= 24 * dt;
+        smokePuffs[i].r += 8 * dt;
+        smokePuffs[i].life -= dt * 0.85;
+        if (smokePuffs[i].life <= 0) smokePuffs.splice(i, 1);
+      }
+
+      // Combine Keyboard + Analog Joystick vector
       const keys = keysRef.current;
-      let moveX = 0;
-      let moveY = 0;
+      let moveX = joyVecRef.current.x;
+      let moveY = joyVecRef.current.y;
       if (keys['arrowleft'] || keys['a']) moveX -= 1;
       if (keys['arrowright'] || keys['d']) moveX += 1;
       if (keys['arrowup'] || keys['w']) moveY -= 1;
       if (keys['arrowdown'] || keys['s']) moveY += 1;
 
+      const mag = Math.hypot(moveX, moveY);
+      if (mag > 1) {
+        moveX /= mag;
+        moveY /= mag;
+      }
+
       if (playerRideRef.current === 'none') {
-        const len = Math.hypot(moveX, moveY) || 1;
-        let speed = 265;
-        // Boost on speed pads
+        let speed = 275;
         for (const pad of speedPads) {
-          if (Math.hypot(player.x - pad.x, player.y - pad.y) < 38) {
-            speed = 440;
+          if (Math.hypot(player.x - pad.x, player.y - pad.y) < 40) {
+            speed = 460;
           }
         }
-        if (moveX !== 0 || moveY !== 0) {
-          player.vx = (moveX / len) * speed;
-          player.vy = (moveY / len) * speed;
-          player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + player.vx * dt));
-          player.y = Math.max(50, Math.min(WORLD_H - 40, player.y + player.vy * dt));
+        if (mag > 0.08) {
+          player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + moveX * speed * dt));
+          player.y = Math.max(50, Math.min(WORLD_H - 40, player.y + moveY * speed * dt));
           trails.push({
             x: player.x,
             y: player.y + 15,
@@ -484,11 +614,10 @@ export default function WinterCarnivalGame({
           });
         }
       } else {
-        // Player is sitting on a ride!
         if (playerRideRef.current === 'train') {
           const pos = getTrainCarPos(trainAngle, 1);
           player.x = pos.x;
-          player.y = pos.y - 6;
+          player.y = pos.y - 8;
         } else if (playerRideRef.current === 'ferris') {
           const pos = getFerrisGondolaPos(ferrisAngle, player.rideSeat);
           player.x = pos.x;
@@ -503,9 +632,13 @@ export default function WinterCarnivalGame({
           player.rideBonusTimer = 0;
           player.score += 5;
           setScore(player.score);
+          if (player.score > saveRef.current.highScore) {
+            setHighScore(player.score);
+            persistSave({ highScore: player.score });
+          }
           floats.push({
             x: player.x,
-            y: player.y - 30,
+            y: player.y - 32,
             text: '+5 Ride Joy!',
             color: '#fde047',
             life: 1.0,
@@ -513,22 +646,21 @@ export default function WinterCarnivalGame({
         }
       }
 
-      // Check nearby ride
+      // Nearby ride detection
       let near: RideType = 'none';
       const trainEnginePos = getTrainCarPos(trainAngle, 0);
       const trainCar1Pos = getTrainCarPos(trainAngle, 1);
       if (
-        Math.hypot(player.x - trainEnginePos.x, player.y - trainEnginePos.y) < 95 ||
-        Math.hypot(player.x - trainCar1Pos.x, player.y - trainCar1Pos.y) < 95
+        Math.hypot(player.x - trainEnginePos.x, player.y - trainEnginePos.y) < 100 ||
+        Math.hypot(player.x - trainCar1Pos.x, player.y - trainCar1Pos.y) < 100
       ) {
         near = 'train';
-      } else if (Math.hypot(player.x - FERRIS_POS.x, player.y - (FERRIS_POS.y + 70)) < 95) {
+      } else if (Math.hypot(player.x - FERRIS_POS.x, player.y - (FERRIS_POS.y + 70)) < 105) {
         near = 'ferris';
-      } else if (Math.hypot(player.x - CAROUSEL_POS.x, player.y - (CAROUSEL_POS.y + 50)) < 95) {
+      } else if (Math.hypot(player.x - CAROUSEL_POS.x, player.y - (CAROUSEL_POS.y + 50)) < 105) {
         near = 'carousel';
       }
 
-      // Toggle ride if action triggered
       if (actionTriggerRef.current) {
         actionTriggerRef.current = false;
         if (playerRideRef.current !== 'none') {
@@ -539,9 +671,10 @@ export default function WinterCarnivalGame({
           playerRideRef.current = near;
           player.rideBonusTimer = 0;
           setCurrentRide(near);
+          persistSave({ ridesTaken: saveRef.current.ridesTaken + 1 });
           floats.push({
             x: player.x,
-            y: player.y - 35,
+            y: player.y - 36,
             text:
               near === 'train'
                 ? '🚂 All Aboard!'
@@ -554,17 +687,23 @@ export default function WinterCarnivalGame({
         }
       }
 
-      // Collectibles check for player
+      // Collectibles
       for (let i = collectibles.length - 1; i >= 0; i--) {
         const c = collectibles[i];
-        if (Math.hypot(player.x - c.x, player.y - c.y) < 34) {
+        if (Math.hypot(player.x - c.x, player.y - c.y) < 36) {
           player.score += c.points;
           player.gifts += 1;
           setScore(player.score);
           setGiftsCollected(player.gifts);
+          const newTotal = saveRef.current.totalGifts + 1;
+          setTotalSavedGifts(newTotal);
+          const newBest = Math.max(saveRef.current.highScore, player.score);
+          setHighScore(newBest);
+          persistSave({ totalGifts: newTotal, highScore: newBest });
+
           floats.push({
             x: c.x,
-            y: c.y - 16,
+            y: c.y - 18,
             text: `+${c.points} ${c.emoji}`,
             color: '#34d399',
             life: 1.0,
@@ -574,7 +713,7 @@ export default function WinterCarnivalGame({
         }
       }
 
-      // Update bots (surfing, collecting gifts, riding train/ferris/carousel)
+      // Update bots
       for (const bot of bots) {
         bot.chatTimer -= dt;
         if (bot.chatTimer <= 0) {
@@ -592,7 +731,7 @@ export default function WinterCarnivalGame({
           if (bot.ride === 'train') {
             const p = getTrainCarPos(trainAngle, (bot.rideSeatIndex % 3) + 1);
             bot.x = p.x;
-            bot.y = p.y - 6;
+            bot.y = p.y - 8;
           } else if (bot.ride === 'ferris') {
             const p = getFerrisGondolaPos(ferrisAngle, bot.rideSeatIndex);
             bot.x = p.x;
@@ -615,7 +754,6 @@ export default function WinterCarnivalGame({
         const dy = bot.targetY - bot.y;
         const dist = Math.hypot(dx, dy);
         if (dist < 24) {
-          // Pick nearest gift or random ride/spot
           const roll = Math.random();
           if (roll < 0.08) {
             bot.ride = 'train';
@@ -632,10 +770,10 @@ export default function WinterCarnivalGame({
             bot.targetY = g ? g.y : 200 + Math.random() * (WORLD_H - 400);
           }
         } else {
-          const bSpeed = 140 + (bot.id % 4) * 18;
+          const bSpeed = 145 + (bot.id % 4) * 16;
           bot.x += (dx / dist) * bSpeed * dt;
           bot.y += (dy / dist) * bSpeed * dt;
-          if (Math.random() < 0.35) {
+          if (Math.random() < 0.3) {
             trails.push({
               x: bot.x,
               y: bot.y + 15,
@@ -645,7 +783,6 @@ export default function WinterCarnivalGame({
           }
         }
 
-        // Bot collects gifts
         for (let i = collectibles.length - 1; i >= 0; i--) {
           const c = collectibles[i];
           if (Math.hypot(bot.x - c.x, bot.y - c.y) < 28) {
@@ -657,7 +794,6 @@ export default function WinterCarnivalGame({
         }
       }
 
-      // Update trails & floats
       for (let i = trails.length - 1; i >= 0; i--) {
         trails[i].life -= dt;
         if (trails[i].life <= 0) trails.splice(i, 1);
@@ -667,8 +803,6 @@ export default function WinterCarnivalGame({
         floats[i].life -= dt;
         if (floats[i].life <= 0) floats.splice(i, 1);
       }
-
-      // Snowflakes
       for (const s of snowflakes) {
         s.y += s.speed * dt;
         if (s.y > WORLD_H) {
@@ -677,7 +811,6 @@ export default function WinterCarnivalGame({
         }
       }
 
-      // Sync React HUD periodically (~5 times/sec)
       hudSyncCounter += dt;
       if (hudSyncCounter >= 0.2) {
         hudSyncCounter = 0;
@@ -696,7 +829,7 @@ export default function WinterCarnivalGame({
         setLeaderboard(top);
       }
 
-      // --- RENDER ---
+      // --- 3D-DEPTH RENDERING ---
       const camX = Math.max(0, Math.min(WORLD_W - canvas.width, player.x - canvas.width / 2));
       const camY = Math.max(0, Math.min(WORLD_H - canvas.height, player.y - canvas.height / 2));
 
@@ -704,25 +837,44 @@ export default function WinterCarnivalGame({
       ctx.save();
       ctx.translate(-camX, -camY);
 
-      // Snowy ground gradient
+      // 3D Snowy Horizon & Ground
       const bgGrad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-      bgGrad.addColorStop(0, '#0c2135');
-      bgGrad.addColorStop(0.5, '#122c44');
-      bgGrad.addColorStop(1, '#0d2336');
+      bgGrad.addColorStop(0, '#071626');
+      bgGrad.addColorStop(0.35, '#0f2942');
+      bgGrad.addColorStop(1, '#143854');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-      // Frozen ice rink / snow highlights
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.08)';
+      // Perspective 3D grid lines on ice
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.06)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= WORLD_W; gx += 120) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, WORLD_H);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= WORLD_H; gy += 90) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(WORLD_W, gy);
+        ctx.stroke();
+      }
+
+      // Glossy 3D Ice Rink center
+      const iceGrad = ctx.createRadialGradient(TRACK_CX, TRACK_CY, 60, TRACK_CX, TRACK_CY, TRACK_RX);
+      iceGrad.addColorStop(0, 'rgba(125, 211, 252, 0.16)');
+      iceGrad.addColorStop(1, 'rgba(125, 211, 252, 0.03)');
+      ctx.fillStyle = iceGrad;
       ctx.beginPath();
-      ctx.ellipse(TRACK_CX, TRACK_CY, TRACK_RX - 60, TRACK_RY - 50, 0, 0, Math.PI * 2);
+      ctx.ellipse(TRACK_CX, TRACK_CY, TRACK_RX - 50, TRACK_RY - 45, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Speed boost pads
       for (const pad of speedPads) {
         ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
         ctx.beginPath();
-        ctx.ellipse(pad.x, pad.y, 34, 18, 0, 0, Math.PI * 2);
+        ctx.ellipse(pad.x, pad.y, 36, 19, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2;
@@ -733,71 +885,101 @@ export default function WinterCarnivalGame({
         ctx.fillText('⚡ BOOST', pad.x, pad.y + 4);
       }
 
-      // Train track oval
-      ctx.strokeStyle = '#64748b';
+      // 3D Raised Train Track
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.ellipse(TRACK_CX, TRACK_CY + 4, TRACK_RX, TRACK_RY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 10;
       ctx.beginPath();
       ctx.ellipse(TRACK_CX, TRACK_CY, TRACK_RX, TRACK_RY, 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 3;
       ctx.setLineDash([12, 12]);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Ferris Wheel
+      // 3D Ferris Wheel
       ctx.save();
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 6;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.35)';
       ctx.beginPath();
-      ctx.moveTo(FERRIS_POS.x - 45, FERRIS_POS.y + 75);
-      ctx.lineTo(FERRIS_POS.x, FERRIS_POS.y - 30);
-      ctx.lineTo(FERRIS_POS.x + 45, FERRIS_POS.y + 75);
+      ctx.ellipse(FERRIS_POS.x, FERRIS_POS.y + 82, 65, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(FERRIS_POS.x - 48, FERRIS_POS.y + 78);
+      ctx.lineTo(FERRIS_POS.x, FERRIS_POS.y - 42);
+      ctx.lineTo(FERRIS_POS.x + 48, FERRIS_POS.y + 78);
       ctx.stroke();
 
       ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(FERRIS_POS.x, FERRIS_POS.y - 30, FERRIS_POS.r - 12, 0, Math.PI * 2);
+      ctx.arc(FERRIS_POS.x, FERRIS_POS.y - 42, FERRIS_POS.r - 12, 0, Math.PI * 2);
       ctx.stroke();
 
       for (let s = 0; s < 6; s++) {
         const gp = getFerrisGondolaPos(ferrisAngle, s);
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(FERRIS_POS.x, FERRIS_POS.y - 30);
+        ctx.moveTo(FERRIS_POS.x, FERRIS_POS.y - 42);
         ctx.lineTo(gp.x, gp.y);
         ctx.stroke();
-
-        ctx.fillStyle = s % 2 === 0 ? '#ef4444' : '#10b981';
+        ctx.fillStyle = s % 2 === 0 ? '#dc2626' : '#059669';
         ctx.beginPath();
-        ctx.roundRect(gp.x - 14, gp.y - 6, 28, 18, 6);
+        ctx.roundRect(gp.x - 16, gp.y - 6, 32, 20, 7);
         ctx.fill();
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       }
       ctx.fillStyle = '#fde68a';
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🎡 North Pole Ferris Wheel', FERRIS_POS.x, FERRIS_POS.y + 96);
+      ctx.fillText('🎡 North Pole Ferris Wheel', FERRIS_POS.x, FERRIS_POS.y + 102);
       ctx.restore();
 
-      // Carousel
+      // 3D Carousel
       ctx.save();
-      ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.35)';
       ctx.beginPath();
-      ctx.ellipse(CAROUSEL_POS.x, CAROUSEL_POS.y + 10, CAROUSEL_POS.r, CAROUSEL_POS.r * 0.65, 0, 0, Math.PI * 2);
+      ctx.ellipse(CAROUSEL_POS.x, CAROUSEL_POS.y + 22, CAROUSEL_POS.r + 8, CAROUSEL_POS.r * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(CAROUSEL_POS.x, CAROUSEL_POS.y + 10, CAROUSEL_POS.r, CAROUSEL_POS.r * 0.62, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#fb7185';
       ctx.lineWidth = 3;
       ctx.stroke();
-      // Carousel roof
+
+      // Center 3D pillar
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(CAROUSEL_POS.x - 8, CAROUSEL_POS.y - 45, 16, 55);
+
+      // 3D Cone Roof
       ctx.fillStyle = '#be123c';
       ctx.beginPath();
-      ctx.moveTo(CAROUSEL_POS.x - CAROUSEL_POS.r, CAROUSEL_POS.y - 38);
-      ctx.lineTo(CAROUSEL_POS.x + CAROUSEL_POS.r, CAROUSEL_POS.y - 38);
-      ctx.lineTo(CAROUSEL_POS.x, CAROUSEL_POS.y - 92);
+      ctx.moveTo(CAROUSEL_POS.x - CAROUSEL_POS.r, CAROUSEL_POS.y - 42);
+      ctx.lineTo(CAROUSEL_POS.x + CAROUSEL_POS.r, CAROUSEL_POS.y - 42);
+      ctx.lineTo(CAROUSEL_POS.x, CAROUSEL_POS.y - 102);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = '#9f1239';
+      ctx.beginPath();
+      ctx.moveTo(CAROUSEL_POS.x, CAROUSEL_POS.y - 102);
+      ctx.lineTo(CAROUSEL_POS.x + CAROUSEL_POS.r, CAROUSEL_POS.y - 42);
+      ctx.lineTo(CAROUSEL_POS.x, CAROUSEL_POS.y - 42);
+      ctx.closePath();
+      ctx.fill();
+
       for (let h = 0; h < 6; h++) {
         const hp = getCarouselHorsePos(carouselAngle, h);
         ctx.fillStyle = h % 2 === 0 ? '#fde047' : '#ffffff';
@@ -808,25 +990,8 @@ export default function WinterCarnivalGame({
       ctx.fillStyle = '#fecdd3';
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🎠 Reindeer Carousel', CAROUSEL_POS.x, CAROUSEL_POS.y + 78);
+      ctx.fillText('🎠 Reindeer Carousel', CAROUSEL_POS.x, CAROUSEL_POS.y + 82);
       ctx.restore();
-
-      // Trees
-      for (const t of trees) {
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(t.x - 5, t.y + 10, 10, 14);
-        ctx.fillStyle = '#15803d';
-        ctx.beginPath();
-        ctx.moveTo(t.x - 24, t.y + 12);
-        ctx.lineTo(t.x + 24, t.y + 12);
-        ctx.lineTo(t.x, t.y - 34);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(t.x, t.y - 36, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
 
       // Surf trails
       for (const tr of trails) {
@@ -838,15 +1003,26 @@ export default function WinterCarnivalGame({
       }
       ctx.globalAlpha = 1;
 
-      // Holiday Express Train (Engine + 3 passenger cars)
+      // 3D Holiday Express Train
       for (let c = 3; c >= 0; c--) {
         const tp = getTrainCarPos(trainAngle, c);
         ctx.save();
         ctx.translate(tp.x, tp.y);
         ctx.rotate(tp.heading);
+        // 3D drop shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.roundRect(-14, -20, 34, 50, 9);
+        ctx.fill();
+        // Car body
         ctx.fillStyle = c === 0 ? '#dc2626' : c % 2 === 1 ? '#16a34a' : '#eab308';
         ctx.beginPath();
-        ctx.roundRect(-16, -24, 32, 48, 8);
+        ctx.roundRect(-17, -25, 34, 50, 9);
+        ctx.fill();
+        // 3D roof highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.roundRect(-13, -21, 26, 42, 6);
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2;
@@ -854,43 +1030,71 @@ export default function WinterCarnivalGame({
         if (c === 0) {
           ctx.fillStyle = '#fde047';
           ctx.beginPath();
-          ctx.arc(0, -24, 5, 0, Math.PI * 2);
+          ctx.arc(0, -25, 6, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
       }
 
+      // Smoke puffs
+      for (const sp of smokePuffs) {
+        ctx.globalAlpha = Math.max(0, sp.life * 0.55);
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
       // Collectibles
       const timeSec = now / 1000;
       for (const c of collectibles) {
-        const bob = Math.sin(timeSec * 3.5 + c.bobOffset) * 4;
+        const bob = Math.sin(timeSec * 3.5 + c.bobOffset) * 5;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y + 12, 11, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.font = '24px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(c.emoji, c.x, c.y + bob);
       }
 
-      // Bots
-      for (const bot of bots) {
-        drawCharacter(
-          bot.x,
-          bot.y,
-          bot.costume,
-          bot.name,
-          false,
-          bot.ride === 'none',
-          bot.chat
-        );
-      }
-
-      // Player
-      drawCharacter(
-        player.x,
-        player.y,
-        costumeRef.current,
-        `${playerName || 'You'} (${costumeRef.current.emoji})`,
-        true,
-        playerRideRef.current === 'none'
-      );
+      // Depth-sort Trees, Bots, and Player by Y for true 3D occlusion!
+      const renderables: { y: number; draw: () => void }[] = [
+        ...trees.map((t) => ({
+          y: t.y + 12,
+          draw: () => draw3DTree(t.x, t.y, t.scale, timeSec),
+        })),
+        ...bots.map((bot) => ({
+          y: bot.y,
+          draw: () =>
+            draw3DCharacter(
+              bot.x,
+              bot.y,
+              bot.costume,
+              bot.name,
+              false,
+              bot.ride === 'none',
+              Math.sin(timeSec * 4 + bot.id) * 2,
+              bot.chat
+            ),
+        })),
+        {
+          y: player.y,
+          draw: () =>
+            draw3DCharacter(
+              player.x,
+              player.y,
+              costumeRef.current,
+              `${playerName || 'You'} (${costumeRef.current.emoji})`,
+              true,
+              playerRideRef.current === 'none',
+              playerRideRef.current === 'none' ? Math.sin(player.bobPhase) * 2.5 : 0
+            ),
+        },
+      ];
+      renderables.sort((a, b) => a.y - b.y);
+      for (const r of renderables) r.draw();
 
       // Floating score text
       for (const f of floats) {
@@ -921,59 +1125,95 @@ export default function WinterCarnivalGame({
 
   if (!isOpen) return null;
 
-  const setVirtualKey = (key: string, active: boolean) => {
-    keysRef.current[key] = active;
+  // Analog Joystick Pointer Handlers
+  const updateJoystickFromPointer = (clientX: number, clientY: number) => {
+    const base = joystickBaseRef.current;
+    if (!base) return;
+    const rect = base.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width / 2 - 14;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    setJoystickKnob({ x: dx, y: dy });
+    joyVecRef.current = { x: dx / maxR, y: dy / maxR };
+  };
+
+  const resetJoystick = () => {
+    joyActiveRef.current = false;
+    setJoystickKnob({ x: 0, y: 0 });
+    joyVecRef.current = { x: 0, y: 0 };
+  };
+
+  const copyId = async () => {
+    try {
+      await navigator.clipboard.writeText(hackathonId);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 2000);
+    } catch {}
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#061019] text-white">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#061019] text-white select-none">
       {/* Top Game HUD */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/60 px-3 py-2.5 backdrop-blur-md sm:px-5">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
-            🎄 Winter Carnival Surf
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/70 px-3 py-2 backdrop-blur-md sm:px-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-300 sm:text-xs">
+            🎄 3D Winter Carnival
           </span>
-          <span className="inline-flex items-center gap-1 text-xs text-sky-300">
+          <span className="inline-flex items-center gap-1 text-[11px] text-sky-300 sm:text-xs">
             <Users className="h-3.5 w-3.5" />
-            16 Players Surfing
+            16 Surfing
           </span>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-200">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+          <div className="inline-flex items-center gap-1 rounded-xl border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 sm:text-xs">
             <Gift className="h-3.5 w-3.5" />
-            Gifts: {giftsCollected}
+            {giftsCollected} <span className="hidden sm:inline">(Total: {totalSavedGifts})</span>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-200">
+          <div className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 sm:text-xs">
             <Sparkles className="h-3.5 w-3.5" />
-            Score: {score}
+            {score} <span className="hidden sm:inline">(Best: {highScore})</span>
           </div>
           <button
             type="button"
             onClick={() => setShowCostumePicker((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold hover:bg-white/20"
+            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/20 sm:text-xs"
           >
             <Shirt className="h-3.5 w-3.5" />
-            Costume
+            <span className="hidden sm:inline">Costume</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSupportModal(true)}
+            className="inline-flex items-center gap-1 rounded-xl border border-sky-400/40 bg-sky-500/20 px-2.5 py-1 text-[11px] font-bold text-sky-200 hover:bg-sky-500/35 sm:text-xs"
+          >
+            <Info className="h-3.5 w-3.5" />
+            Support {hackathonId}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-xl bg-rose-500/20 px-3 py-1 text-xs font-bold text-rose-200 hover:bg-rose-500/35"
+            className="inline-flex items-center gap-1 rounded-xl bg-rose-500/20 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/35 sm:text-xs"
           >
             <X className="h-4 w-4" />
-            Exit
           </button>
         </div>
       </div>
 
       {/* Main Playable Canvas Container */}
       <div className="relative flex-1 overflow-hidden">
-        <canvas ref={canvasRef} className="h-full w-full block" />
+        <canvas ref={canvasRef} className="block h-full w-full" />
 
         {/* Costume Picker Drawer */}
         {showCostumePicker && (
-          <div className="absolute left-3 top-3 z-20 w-64 rounded-2xl border border-white/15 bg-slate-950/90 p-3 shadow-2xl backdrop-blur-md">
+          <div className="absolute left-3 top-3 z-20 w-60 rounded-2xl border border-white/15 bg-slate-950/90 p-3 shadow-2xl backdrop-blur-md">
             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
               Choose Christmas Costume
             </p>
@@ -995,7 +1235,7 @@ export default function WinterCarnivalGame({
                   <span>
                     {c.emoji} {c.name}
                   </span>
-                  {selectedCostumeId === c.id && <span>Active</span>}
+                  {selectedCostumeId === c.id && <span>Saved</span>}
                 </button>
               ))}
             </div>
@@ -1027,75 +1267,123 @@ export default function WinterCarnivalGame({
 
         {/* Ride / Hop On / Hop Off Button */}
         {(nearbyRide !== 'none' || currentRide !== 'none') && (
-          <div className="absolute bottom-24 left-1/2 z-20 -translate-x-1/2 sm:bottom-8">
+          <div className="absolute bottom-6 right-4 z-20 sm:bottom-8 sm:left-1/2 sm:right-auto sm:-translate-x-1/2">
             <button
               type="button"
               onClick={() => {
                 actionTriggerRef.current = true;
               }}
-              className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 text-sm font-black text-neutral-950 shadow-xl shadow-amber-500/30 transition hover:bg-amber-300 active:scale-95"
+              className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-4 py-3 text-xs font-black text-neutral-950 shadow-xl shadow-amber-500/30 transition hover:bg-amber-300 active:scale-95 sm:px-5 sm:text-sm"
             >
               <Train className="h-4 w-4" />
               {currentRide !== 'none'
-                ? 'Hop Off Ride (Space / E)'
+                ? 'Hop Off Ride'
                 : nearbyRide === 'train'
-                  ? '🚂 Sit in Holiday Train (E)'
+                  ? '🚂 Sit in Train'
                   : nearbyRide === 'ferris'
-                    ? '🎡 Ride Ferris Wheel (E)'
-                    : '🎠 Ride Carousel (E)'}
+                    ? '🎡 Ride Ferris'
+                    : '🎠 Ride Carousel'}
             </button>
           </div>
         )}
 
-        {/* Controls Hint (Desktop) */}
-        <div className="pointer-events-none absolute bottom-3 left-3 hidden rounded-xl border border-white/10 bg-black/55 px-3 py-2 text-[11px] text-neutral-300 backdrop-blur-md sm:block">
-          Move: <strong className="text-white">WASD / Arrows</strong> • Ride Train &amp; Carnival:{' '}
-          <strong className="text-amber-300">E / Space</strong> • Support ID:{' '}
-          <span className="font-mono text-emerald-300">{hackathonId}</span>
+        {/* Analog Virtual Joystick (Touch + Mouse Drag — works on Mobile & Desktop!) */}
+        <div
+          ref={joystickBaseRef}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            joyActiveRef.current = true;
+            updateJoystickFromPointer(e.clientX, e.clientY);
+          }}
+          onPointerMove={(e) => {
+            if (joyActiveRef.current) {
+              updateJoystickFromPointer(e.clientX, e.clientY);
+            }
+          }}
+          onPointerUp={resetJoystick}
+          onPointerCancel={resetJoystick}
+          className="touch-none absolute bottom-5 left-5 z-20 flex h-28 w-28 items-center justify-center rounded-full border-2 border-white/25 bg-black/45 shadow-2xl backdrop-blur-md"
+        >
+          <div
+            className="pointer-events-none flex h-12 w-12 items-center justify-center rounded-full border border-white/50 bg-gradient-to-br from-emerald-400 to-sky-400 shadow-lg"
+            style={{
+              transform: `translate(${joystickKnob.x}px, ${joystickKnob.y}px)`,
+            }}
+          >
+            <span className="text-lg">{costumeRef.current.emoji}</span>
+          </div>
         </div>
 
-        {/* Touch D-Pad for Mobile */}
-        <div className="absolute bottom-4 left-4 z-20 grid grid-cols-3 gap-1 sm:hidden">
-          <div />
-          <button
-            type="button"
-            onPointerDown={() => setVirtualKey('arrowup', true)}
-            onPointerUp={() => setVirtualKey('arrowup', false)}
-            onPointerLeave={() => setVirtualKey('arrowup', false)}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-black/60 active:bg-emerald-500/40"
-          >
-            <ArrowUp className="h-5 w-5" />
-          </button>
-          <div />
-          <button
-            type="button"
-            onPointerDown={() => setVirtualKey('arrowleft', true)}
-            onPointerUp={() => setVirtualKey('arrowleft', false)}
-            onPointerLeave={() => setVirtualKey('arrowleft', false)}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-black/60 active:bg-emerald-500/40"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onPointerDown={() => setVirtualKey('arrowdown', true)}
-            onPointerUp={() => setVirtualKey('arrowdown', false)}
-            onPointerLeave={() => setVirtualKey('arrowdown', false)}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-black/60 active:bg-emerald-500/40"
-          >
-            <ArrowDown className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onPointerDown={() => setVirtualKey('arrowright', true)}
-            onPointerUp={() => setVirtualKey('arrowright', false)}
-            onPointerLeave={() => setVirtualKey('arrowright', false)}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-black/60 active:bg-emerald-500/40"
-          >
-            <ArrowRight className="h-5 w-5" />
-          </button>
+        {/* Controls Hint (Desktop) */}
+        <div className="pointer-events-none absolute bottom-3 right-3 hidden rounded-xl border border-white/10 bg-black/55 px-3 py-2 text-[11px] text-neutral-300 backdrop-blur-md sm:block">
+          Joystick / WASD to Surf • <strong className="text-amber-300">E / Space</strong> for Rides •
+          Saved Locally Offline ✅
         </div>
       </div>
+
+      {/* In-Game Hackathon Details & Direct Support Modal */}
+      {showSupportModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setShowSupportModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-emerald-400/30 bg-[#081711] p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 className="text-base font-bold text-white">
+                🎄 Support Baylight Hackathon
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowSupportModal(false)}
+                className="rounded-lg p-1 text-neutral-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3 text-xs text-neutral-300">
+              <p>
+                Your progress (Best Score: <strong className="text-emerald-300">{highScore}</strong>,
+                Total Gifts: <strong className="text-amber-300">{totalSavedGifts}</strong>) is saved
+                locally on your device!
+              </p>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-black/50 p-3">
+                <code className="font-mono text-xl font-black text-white">{hackathonId}</code>
+                <button
+                  type="button"
+                  onClick={copyId}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-neutral-950"
+                >
+                  {copiedId ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedId ? 'Copied!' : 'Copy ID'}
+                </button>
+              </div>
+
+              <p>
+                Click the Direct Link below to open{' '}
+                <span className="font-mono text-emerald-300">{botHandle}</span>, tap{' '}
+                <strong className="text-white">Enter Someone&apos;s Hackathon ID</strong>, and send{' '}
+                <strong className="text-white">{hackathonId}</strong>!
+              </p>
+
+              <a
+                href={directLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 px-4 py-3 text-sm font-bold text-neutral-950"
+              >
+                <Send className="h-4 w-4" />
+                Open Direct Link in Telegram
+                <ExternalLink className="h-4 w-4" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
