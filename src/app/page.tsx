@@ -286,15 +286,15 @@ export default function GiftcardHackathonPage() {
       ))}
 
       <div className="relative z-10 mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-12">
-        {/* Top Hackathon Banner & Mode Indicator */}
+        {/* Top Festive Banner & Guide Mode Switcher */}
         <div className="mb-8 flex flex-col items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-950/40 px-4 py-3 backdrop-blur-md sm:flex-row">
           <div className="flex items-center gap-2.5 text-xs sm:text-sm">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Baylight Hackathon
+              Holiday Greeting
             </span>
-            <span className="text-neutral-300">
-              Christmas &amp; New Year Giftcard Networking
+            <span className="text-neutral-200">
+              Merry Christmas &amp; Happy New Year 2027 ✨
             </span>
           </div>
 
@@ -331,17 +331,18 @@ export default function GiftcardHackathonPage() {
         <header className="mb-10 text-center">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-amber-200">
             <Snowflake className="h-3.5 w-3.5" />
-            Season&apos;s Greetings &amp; Happy New Year 2027
+            Season&apos;s Greetings &amp; Warm Wishes
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            🎄 Festive Giftcard &amp;{' '}
+            🎄 Merry Christmas &amp;{' '}
             <span className="bg-gradient-to-r from-emerald-300 via-amber-200 to-rose-300 bg-clip-text text-transparent">
-              Hackathon Support
+              Happy New Year!
             </span>
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-neutral-300 sm:text-base">
-            Send a personalized Christmas &amp; New Year Giftcard to your friends and support our
-            Baylight Hackathon entry on Telegram in under 30 seconds!
+            Wishing you joy, laughter, and an unforgettable year ahead. Unwrap your personalized
+            giftcard below to <strong className="text-white">celebrate and play</strong> in our{' '}
+            <strong className="text-emerald-300">3D Winter Carnival</strong>!
           </p>
         </header>
 
@@ -490,65 +491,59 @@ export default function GiftcardHackathonPage() {
             </div>
           </section>
 
-          {/* Right: Quick Giftcard Info & Jump to Rewards / Support */}
+          {/* Right: Celebrate & Play Card + Gentle Explore Links */}
           <aside className="flex flex-col justify-between gap-5 lg:col-span-5">
             <div className="min-w-0 rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/60 to-black/60 p-5 shadow-xl sm:p-6">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-200">
-                🌐 Baylight — Decentralised Network
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-200">
+                🎉 Celebrate &amp; Play Together
               </div>
               <h2 className="text-xl font-bold text-white">
-                Why Participate &amp; Launch Your Coin?
+                Unwrap Your Gift &amp; Explore!
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-neutral-300 sm:text-sm">
-                Joining this <strong className="text-white">Giftcard Networking Hackathon</strong> is
-                your gateway to <strong className="text-emerald-300">launch your own coin &amp; project</strong> in
-                Hackathon 3 with <strong className="text-amber-200">Baylight&apos;s Guaranteed Marketing Team</strong>{' '}
-                (no upfront cost — pay only after you earn!).
+                Hit <strong className="text-amber-200">Unwrap &amp; Celebrate</strong> on your
+                card to jump into our <strong className="text-white">3D Winter Carnival</strong> —
+                surf on snow in festive costumes, collect gifts, and ride the Holiday Express Train,
+                Ferris Wheel &amp; Carousel!
               </p>
 
               <div className="mt-3.5 space-y-2 text-xs text-neutral-200">
                 <div className="rounded-xl border border-emerald-400/25 bg-black/35 p-3">
-                  <strong className="text-emerald-300">👥 Join Any Network to Earn:</strong> You must
-                  be a member of a network (any community counts — or join one inside the bot!).
-                  Communities also unlock <strong>bigger &amp; centralized rewards</strong> from the
-                  decentralised network.
-                </div>
-                <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 p-3 text-amber-100">
-                  <strong>📱 50+ Followers = Instant Earning:</strong> Anyone with{' '}
-                  <strong>50+ social media followers</strong> can earn micro &amp; mini rewards —{' '}
-                  <strong>more followers = bigger rewards!</strong>
+                  <strong className="text-emerald-300">✨ Customize &amp; Share Back:</strong> Put
+                  your friend&apos;s name on the card, pick a holiday theme, and send your own
+                  festive link in one tap.
                 </div>
                 <div className="rounded-xl border border-sky-400/25 bg-sky-500/10 p-3 text-sky-100">
-                  <strong>🚀 How to Join:</strong> Open{' '}
-                  <span className="font-mono text-white">{BOT_HANDLE}</span> → tap{' '}
-                  <strong>Start</strong> → <strong>open the Mini App &amp; fill your details</strong>,
-                  or tap the <strong>Join Network</strong> button directly in the bot!
+                  <strong>🌐 Curious About Our Community Project?</strong> Scroll down anytime to
+                  discover Baylight&apos;s Rewards, Coin Launch, and how to join &amp; earn (50+
+                  followers welcome!).
                 </div>
               </div>
 
               <div className="mt-4 flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={fireFestiveConfetti}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-neutral-950 transition hover:bg-amber-300 active:scale-95"
+                >
+                  🎮 Celebrate &amp; Play 3D
+                </button>
                 <a
                   href="#rewards"
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25"
                 >
-                  🏆 See All Rewards
-                </a>
-                <a
-                  href="#support"
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-neutral-950 transition hover:bg-emerald-400"
-                >
-                  🆔 Support {HACKATHON_ID}
+                  ✨ Explore More Below
                 </a>
               </div>
             </div>
 
             <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-relaxed text-neutral-300 sm:p-5">
               <p className="font-semibold text-white">
-                📅 Key Dates: Jan 5 Meeting • Jan 10 Winners
+                🎁 Made with Holiday Cheer by Baylight Builder
               </p>
               <p className="mt-1">
-                Every verified connection counts toward Community &amp; Individual leaderboards —
-                building your Network Reputation across Baylight&apos;s cross-campus ecosystem.
+                Enjoy the 3D carnival, share warm wishes with friends, and feel free to explore the
+                community rewards &amp; opportunities waiting below.
               </p>
             </div>
           </aside>

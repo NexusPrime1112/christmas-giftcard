@@ -13,9 +13,22 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: '🎄 Christmas & New Year Giftcard | Baylight Hackathon (BL-EVT-2683)',
+  title: '🎄 Merry Christmas & Happy New Year! | Holiday Giftcard & 3D Carnival',
   description:
-    'Send festive Christmas & New Year wishes and support Hackathon ID BL-EVT-2683 on @DecentralisedCommunity_Bot.',
+    'Wishing you joy, warmth, and a bright New Year! Unwrap your personalized Holiday Giftcard to celebrate and play in our 3D Winter Carnival.',
+  openGraph: {
+    title: '🎄 Merry Christmas & Happy New Year! | Holiday Giftcard & 3D Carnival',
+    description:
+      'Wishing you joy, warmth, and a bright New Year! Unwrap your personalized Holiday Giftcard to celebrate and play in our 3D Winter Carnival.',
+    type: 'website',
+    siteName: 'Holiday Giftcard & 3D Winter Carnival',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: '🎄 Baylight — Holiday Giftcard & 3D Winter Carnival',
+    description:
+      'Send a personalized Christmas & New Year Giftcard, play the 3D Winter Carnival, and connect with Baylight’s global student & builder network.',
+  },
 };
 
 export default function RootLayout({
