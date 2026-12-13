@@ -156,6 +156,7 @@ export default function GiftcardHackathonPage() {
   const [themeId, setThemeId] = useState<(typeof CARD_THEMES)[number]['id']>('emerald');
   const [giftOpened, setGiftOpened] = useState(false);
   const [gameOpen, setGameOpen] = useState(false);
+  const [rewardsTab, setRewardsTab] = useState<'rewards' | 'hack3' | 'hack2'>('rewards');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -537,123 +538,338 @@ export default function GiftcardHackathonPage() {
           </aside>
         </div>
 
-        {/* Section 2: Hackathon Rewards & Perks (Before asking to support) */}
+        {/* Section 2: Baylight Hackathons, Rewards & The Next Big Opportunity */}
         <section id="rewards" className="mt-14 scroll-mt-6">
           <div className="mb-6 text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-200">
-              🏆 Hackathon Prize Pool &amp; Benefits
+              🏆 BAYLIGHT — HACKATHONS, REWARDS &amp; THE NEXT BIG OPPORTUNITY
             </span>
             <h2 className="mt-3 text-2xl font-extrabold text-white sm:text-3xl">
-              Current Hackathon Rewards &amp; Perks — It&apos;s All About Connections!
+              Build Connections. Create Projects. Launch Your Own Coin. Grow Together.
             </h2>
-            <p className="mx-auto mt-2 max-w-2xl text-xs text-neutral-300 sm:text-sm">
-              Compete as a campus community or an individual builder. Here is what top connectors
-              and communities unlock:
+            <p className="mx-auto mt-2 max-w-3xl text-xs leading-relaxed text-neutral-300 sm:text-sm">
+              Baylight is building an ecosystem where students, developers, entrepreneurs,
+              marketers, influencers and community leaders can turn ideas into real projects.
+              We don&apos;t just want you to participate — we want you to build something of your
+              own, create your community, grow your project and unlock opportunities.
             </p>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* TRACK 1: Top Communities */}
-            <div className="rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/45 to-black/50 p-6">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <h3 className="text-lg font-bold text-emerald-300">
-                  🌐 TRACK 1: Top Communities
-                </h3>
-                <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
-                  Highest Combined Connections
-                </span>
+          {/* Interactive Tabs for Rewards / Hackathon 3 / Hackathon 2 & Dates */}
+          <div className="mb-6 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRewardsTab('rewards')}
+              className={`rounded-2xl border px-4 py-2 text-xs font-bold transition sm:text-sm ${
+                rewardsTab === 'rewards'
+                  ? 'border-amber-400/60 bg-amber-400/20 text-amber-200 shadow-lg shadow-amber-500/10'
+                  : 'border-white/10 bg-white/[0.03] text-neutral-300 hover:bg-white/10'
+              }`}
+            >
+              🏆 Current Rewards (Tracks 1 &amp; 2)
+            </button>
+            <button
+              type="button"
+              onClick={() => setRewardsTab('hack3')}
+              className={`rounded-2xl border px-4 py-2 text-xs font-bold transition sm:text-sm ${
+                rewardsTab === 'hack3'
+                  ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200 shadow-lg shadow-emerald-500/10'
+                  : 'border-white/10 bg-white/[0.03] text-neutral-300 hover:bg-white/10'
+              }`}
+            >
+              🚀 Hackathon 3: Launch Your Coin
+            </button>
+            <button
+              type="button"
+              onClick={() => setRewardsTab('hack2')}
+              className={`rounded-2xl border px-4 py-2 text-xs font-bold transition sm:text-sm ${
+                rewardsTab === 'hack2'
+                  ? 'border-sky-400/60 bg-sky-500/20 text-sky-200 shadow-lg shadow-sky-500/10'
+                  : 'border-white/10 bg-white/[0.03] text-neutral-300 hover:bg-white/10'
+              }`}
+            >
+              ⛓️ Hackathon 2 (Crypto) &amp; Dates
+            </button>
+          </div>
+
+          {/* TAB 1: Current Hackathon Rewards */}
+          {rewardsTab === 'rewards' && (
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* TRACK 1: Top Communities */}
+              <div className="min-w-0 rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/45 to-black/50 p-5 sm:p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-lg font-bold text-emerald-300">
+                      🌐 TRACK 1: TOP COMMUNITIES
+                    </h3>
+                    <p className="text-[11px] text-neutral-400">
+                      Ranked by combined verified community connections and engagement.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-amber-400/30 bg-amber-500/5 p-4">
+                    <h4 className="text-sm font-bold text-amber-200">
+                      🥇 #1 Winning Community
+                    </h4>
+                    <ul className="mt-2 space-y-1 text-xs text-neutral-200">
+                      <li>• Community Bounty Prize Pool</li>
+                      <li>• Official Partner Spotlight across Baylight</li>
+                      <li>• Sponsored Campus Event Support</li>
+                      <li>• Brand Collaboration Opportunities</li>
+                      <li>• Priority Startup Incubation Access</li>
+                      <li>• Featured Inter-Campus Status</li>
+                    </ul>
+                  </div>
+
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                    <h4 className="text-sm font-bold text-white">
+                      🏅 Top 10 Communities
+                    </h4>
+                    <ul className="mt-2 space-y-1 text-xs text-neutral-300">
+                      <li>• Verified Chapter Spotlight</li>
+                      <li>• Campus Event Grants</li>
+                      <li>• Official Community Recognition</li>
+                    </ul>
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-amber-400/30 bg-amber-500/5 p-4">
-                  <h4 className="text-sm font-bold text-amber-200">
-                    🥇 #1 Winning Community
-                  </h4>
-                  <ul className="mt-2 space-y-1.5 text-xs text-neutral-200">
-                    <li>• Community Bounty Prize Pool + Official Partner Spotlight across Baylight</li>
-                    <li>• Sponsored Campus Event Support &amp; Brand Collaborations</li>
-                    <li>• Priority Startup Incubation &amp; Inter-Campus Featured Status</li>
+              {/* TRACK 2: Top Individual Builders */}
+              <div className="min-w-0 rounded-3xl border border-sky-500/30 bg-gradient-to-b from-sky-950/35 to-black/50 p-5 sm:p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-lg font-bold text-sky-300">
+                      👤 TRACK 2: TOP INDIVIDUAL BUILDERS
+                    </h3>
+                    <p className="text-[11px] text-neutral-400">
+                      Ranked by verified personal connections and meaningful contributions.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="rounded-2xl border border-amber-400/30 bg-amber-500/5 p-3.5">
+                    <h4 className="text-sm font-bold text-amber-200">
+                      🥇 #1 Grand Network Champion
+                    </h4>
+                    <ul className="mt-1.5 space-y-1 text-xs text-neutral-200">
+                      <li>• Individual Bounty Prize</li>
+                      <li>• Official Winner Certificate</li>
+                      <li>• Verified Hackathon Champion Badge</li>
+                      <li>• Priority Access to Paid Roles</li>
+                      <li>• Global Spotlight</li>
+                      <li>• Fast-Track Consideration for Regional Coordinator / Central Leadership</li>
+                    </ul>
+                  </div>
+
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                    <h4 className="text-sm font-bold text-rose-200">
+                      🔥 Top 10 Connectors
+                    </h4>
+                    <ul className="mt-1.5 space-y-1 text-xs text-neutral-300">
+                      <li>• Priority Access to Paid Tech Roles</li>
+                      <li>• Sponsorship and Bounty Opportunities</li>
+                      <li>• Startup, Web3 and AI Mentorship</li>
+                      <li>• Official Recognition Certificates</li>
+                    </ul>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                      <h4 className="text-xs font-bold text-emerald-200">
+                        🚀 Top 100 Builders
+                      </h4>
+                      <ul className="mt-1.5 space-y-1 text-[11px] text-neutral-300">
+                        <li>• Priority Access to Paid Roles and Internships</li>
+                        <li>• Verified Top 100 Builder Badge</li>
+                        <li>• Exclusive Bounty Board Access</li>
+                        <li>• Certificate of Merit</li>
+                      </ul>
+                    </div>
+
+                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                      <h4 className="text-xs font-bold text-amber-100">
+                        🌟 Top 1,000 Builders
+                      </h4>
+                      <ul className="mt-1.5 space-y-1 text-[11px] text-neutral-300">
+                        <li>• Baylight Contributor Digital Credential</li>
+                        <li>• Early Access to Micro-Bounties</li>
+                        <li>• Workshop Invitations</li>
+                        <li>• Early Hiring Opportunity Notifications</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: Hackathon 3 — Coming Soon (Create Your Own Coin & Guaranteed Marketing Team) */}
+          {rewardsTab === 'hack3' && (
+            <div className="space-y-5">
+              <div className="rounded-3xl border border-emerald-400/35 bg-gradient-to-r from-emerald-950/60 via-black/60 to-amber-950/40 p-5 text-center sm:p-6">
+                <span className="inline-block rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
+                  🚀 HACKATHON 3 — COMING SOON!
+                </span>
+                <h3 className="mt-2 text-xl font-extrabold text-white sm:text-2xl">
+                  Your Idea. Your Coin. Your Community. Your Project.
+                </h3>
+                <p className="mx-auto mt-2 max-w-2xl text-xs text-neutral-300 sm:text-sm">
+                  Have an idea for a cryptocurrency, blockchain project, Web3 platform or startup?
+                  You don&apos;t need a big team or a huge budget — bring your idea and execution plan!
+                </p>
+                <div className="mx-auto mt-3 inline-flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-xs font-bold text-amber-200 sm:text-sm">
+                  💸 Guaranteed Marketing Team — Just Use It, Pay After You Earn! (No Upfront Fee)
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <h4 className="text-sm font-bold text-emerald-300">🛠️ 1. Live Building &amp; Full Team Support</h4>
+                  <ul className="mt-2 space-y-1 text-xs text-neutral-300">
+                    <li>• Bring your original idea &amp; project plan</li>
+                    <li>• Find developers, designers, marketers &amp; Web3 builders</li>
+                    <li>• Technical guidance, prototype &amp; launch prep</li>
                   </ul>
                 </div>
 
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                  <h4 className="text-sm font-bold text-white">
-                    🏅 Top 10 Communities
-                  </h4>
-                  <p className="mt-1.5 text-xs text-neutral-300">
-                    • Verified Chapter Spotlight &amp; Event Grants
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* TRACK 2: Top Individual Builders */}
-            <div className="rounded-3xl border border-sky-500/30 bg-gradient-to-b from-sky-950/35 to-black/50 p-6">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <h3 className="text-lg font-bold text-sky-300">
-                  👤 TRACK 2: Top Individual Builders
-                </h3>
-                <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200">
-                  Highest Personal Connections
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                <div className="rounded-2xl border border-amber-400/30 bg-amber-500/5 p-3.5">
-                  <h4 className="text-sm font-bold text-amber-200">
-                    🥇 Grand Network Champion (1st Place)
-                  </h4>
-                  <ul className="mt-1.5 space-y-1 text-xs text-neutral-200">
-                    <li>• Bounty Prize Pool + Official Winner Certificate</li>
-                    <li>• Verified Hackathon Champion Badge on Member Pass</li>
-                    <li>• Priority Access to Top Paid Roles &amp; Featured Global Spotlight</li>
-                    <li>• Direct Fast-Track to Regional Coordinator / Central Leadership</li>
+                  <h4 className="text-sm font-bold text-amber-300">🪙 2. Create Your Own Coin</h4>
+                  <ul className="mt-2 space-y-1 text-xs text-neutral-300">
+                    <li>• Token concept, utility &amp; ecosystem planning</li>
+                    <li>• Blockchain selection, creation &amp; deployment support</li>
+                    <li>• Community-building around your new coin</li>
                   </ul>
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
-                  <h4 className="text-sm font-bold text-rose-200">
-                    🔥 Top 10 Connectors
-                  </h4>
-                  <ul className="mt-1.5 space-y-1 text-xs text-neutral-300">
-                    <li>• Priority Access to Top Paid Tech Roles, Sponsorships &amp; Bounties</li>
-                    <li>• Exclusive Startup &amp; Web3/AI Incubation Mentorship</li>
-                    <li>• Official Recognition Certificates for LinkedIn &amp; Resume</li>
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <h4 className="text-sm font-bold text-rose-300">🎁 3. Reward Your Community</h4>
+                  <ul className="mt-2 space-y-1 text-xs text-neutral-300">
+                    <li>• Reward early contributors &amp; task completers</li>
+                    <li>• Incentivize marketers, influencers &amp; leaders</li>
+                    <li>• Coordinated distribution &amp; campaign guidelines</li>
                   </ul>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
-                    <h4 className="text-xs font-bold text-emerald-200">
-                      🚀 Top 100 Builders
-                    </h4>
-                    <ul className="mt-1.5 space-y-1 text-[11px] text-neutral-300">
-                      <li>• Early Priority Access to Paid Tech Roles &amp; Internships</li>
-                      <li>• Verified Top 100 Builder Badge + Exclusive Bounty Board Access</li>
-                      <li>• Official Certificate of Merit</li>
-                    </ul>
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <h4 className="text-sm font-bold text-sky-300">📢 4. Baylight Marketing &amp; Promotion</h4>
+                  <ul className="mt-2 space-y-1 text-xs text-neutral-300">
+                    <li>• Official announcements, graphics, videos &amp; social campaigns</li>
+                    <li>• Influencer &amp; creator collaborations</li>
+                    <li>• Cross-community promotions &amp; launch campaigns</li>
+                  </ul>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <h4 className="text-sm font-bold text-emerald-200">💰 5. Marketing Team — Earn via Contribution</h4>
+                  <ul className="mt-2 space-y-1 text-xs text-neutral-300">
+                    <li>• Eligible if you join Hackathon 1 or are a verified Baylight member</li>
+                    <li>• Roles: Promoter, Creator, Designer, Video Editor, Growth Manager</li>
+                    <li>• Earn token rewards, content bounties &amp; growth incentives</li>
+                  </ul>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <h4 className="text-sm font-bold text-amber-200">🤝 6. Build, Manage &amp; 💸 Pay After You Earn</h4>
+                  <ul className="mt-2 space-y-1 text-xs text-neutral-300">
+                    <li>• Team, project, community &amp; campaign management support</li>
+                    <li>• Zero upfront Baylight service fee to start building</li>
+                    <li>• We provide guaranteed marketing team — pay after you earn!</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: Hackathon 2 (Crypto Edition) & Important Dates */}
+          {rewardsTab === 'hack2' && (
+            <div className="space-y-5">
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className="rounded-3xl border border-sky-500/30 bg-gradient-to-b from-sky-950/40 to-black/50 p-5 sm:p-6">
+                  <span className="inline-block rounded-full bg-sky-500/20 px-3 py-1 text-xs font-bold text-sky-300">
+                    ⛓️ HACKATHON 2 — CRYPTO EDITION
+                  </span>
+                  <h3 className="mt-2 text-lg font-bold text-white">
+                    Build Your Network. Nominate Creators. Launch Your Crypto Project.
+                  </h3>
+                  <div className="mt-4 space-y-3 text-xs text-neutral-300">
+                    <div className="rounded-2xl border border-white/10 bg-black/35 p-3.5">
+                      <p className="font-bold text-sky-200">👥 Who Can Participate?</p>
+                      <p className="mt-1">
+                        Existing network members, campus/community leaders, founders of new
+                        decentralised networks, or nominated creators representing an established network.
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-white/10 bg-black/35 p-3.5">
+                      <p className="font-bold text-emerald-200">🌱 No Network Yet? Create a Mini-Network!</p>
+                      <p className="mt-1">
+                        Build a community of 30+ genuine members within 30 days on WhatsApp,
+                        Telegram, or Discord (with consent) and apply for Baylight verification.
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-white/10 bg-black/35 p-3.5">
+                      <p className="font-bold text-amber-200">👑 Big Networks &amp; Network Leaders</p>
+                      <p className="mt-1">
+                        Large networks can nominate multiple creators &amp; teams. Leaders coordinate
+                        builders/marketers and earn project coins, team rewards &amp; bounties.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-3xl border border-amber-400/30 bg-gradient-to-b from-amber-950/35 to-black/50 p-5 sm:p-6">
+                  <div>
+                    <span className="inline-block rounded-full bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-200">
+                      📅 IMPORTANT ANNOUNCEMENTS &amp; DATES
+                    </span>
+                    <div className="mt-4 space-y-3 text-xs text-neutral-200">
+                      <div className="rounded-2xl border border-amber-400/25 bg-black/40 p-4">
+                        <p className="text-sm font-bold text-amber-300">
+                          📅 January 5 — Official Baylight Announcement Meeting
+                        </p>
+                        <p className="mt-1 text-neutral-300">
+                          Covers Hackathon 1 closure, Hackathon 2 (Crypto) nominations, Hackathon 3
+                          live-building, Marketing team eligibility, and reward structures.
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-emerald-400/25 bg-black/40 p-4">
+                        <p className="text-sm font-bold text-emerald-300">
+                          🏆 January 10 — Hackathon 1 Winners Announcement
+                        </p>
+                        <p className="mt-1 text-neutral-300">
+                          Hackathon 1 closes after Jan 5 and official winners are announced on
+                          January 10, transitioning into the next phase of the Baylight ecosystem.
+                        </p>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
-                    <h4 className="text-xs font-bold text-amber-100">
-                      🌟 Top 1,000 Builders
-                    </h4>
-                    <ul className="mt-1.5 space-y-1 text-[11px] text-neutral-300">
-                      <li>• Verified Baylight Contributor Digital Credential</li>
-                      <li>• Early-Bird Invites to Paid Micro-Bounties, Workshops &amp; Hiring Drops</li>
-                    </ul>
+                  <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-4 text-xs text-neutral-300">
+                    <p className="font-bold text-white">💡 THE BAYLIGHT PHILOSOPHY</p>
+                    <p className="mt-1 font-semibold text-emerald-300">
+                      YOU BRING THE IDEA. WE HELP YOU BUILD IT. BUILD TOGETHER. GROW TOGETHER. LAUNCH TOGETHER.
+                    </p>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
 
+          {/* Share & Compete Callout + Compliance Note */}
           <div className="mt-5 rounded-2xl border border-emerald-500/25 bg-emerald-950/35 px-5 py-3.5 text-center text-xs text-neutral-200 sm:text-sm">
             🎁 <strong className="text-emerald-300">Share &amp; Compete Together:</strong> Supporting{' '}
             <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-white">{HACKATHON_ID}</code>{' '}
             takes 10 seconds — then tap <strong className="text-white">Participate</strong> in the bot
-            to get your own Unique ID, send your own Holiday Giftcard, and unlock these rewards too!
+            to unlock Marketing Team eligibility, Hackathon 2 &amp; 3 access, and your own Unique ID!
           </div>
+          <p className="mt-2 text-center text-[10px] leading-relaxed text-neutral-500">
+            All rewards, token allocations, project support, marketing campaigns, paid opportunities
+            and financial arrangements are subject to verification, availability, eligibility and
+            official terms. Token projects must comply with applicable laws; no token listing,
+            price appreciation, investment return or guaranteed earnings are promised.
+          </p>
         </section>
 
         {/* Section 3: Support Our Entry (ID + Direct Link + Visitor Motives) */}
