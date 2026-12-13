@@ -6,6 +6,7 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Eye,
   Gift,
   Send,
   Shirt,
@@ -324,10 +325,19 @@ export default function WinterCarnivalGame({
   const [joystickKnob, setJoystickKnob] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [popupBanner, setPopupBanner] = useState<string>('');
+  const [cameraMode, setCameraMode] = useState<'follow' | 'close' | 'aerial'>('follow');
 
   const keysRef = useRef<Record<string, boolean>>({});
   const joyVecRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const joyActiveRef = useRef<boolean>(false);
+  const camOrbitRef = useRef<{ yaw: number; pitch: number; dragging: boolean; lastX: number; lastY: number }>({
+    yaw: 0,
+    pitch: 0.55,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+  });
+  const cameraModeRef = useRef<'follow' | 'close' | 'aerial'>('follow');
   const isOnlineRef = useRef<boolean>(true);
   const costumeRef = useRef<Costume>(COSTUMES[0]);
   const playerRideRef = useRef<RideType>('none');
@@ -888,20 +898,27 @@ export default function WinterCarnivalGame({
         c.mesh.position.y = 0.85 + Math.sin(now * 0.004 + c.phase) * 0.28;
       }
 
-      // Player Movement (Joystick + Keyboard)
+      // Player Movement (Joystick + Keyboard, relative to 3D Camera Yaw!)
       const keys = keysRef.current;
-      let moveX = joyVecRef.current.x;
-      let moveZ = joyVecRef.current.y;
-      if (keys['arrowleft'] || keys['a']) moveX -= 1;
-      if (keys['arrowright'] || keys['d']) moveX += 1;
-      if (keys['arrowup'] || keys['w']) moveZ -= 1;
-      if (keys['arrowdown'] || keys['s']) moveZ += 1;
+      let inputX = joyVecRef.current.x;
+      let inputY = joyVecRef.current.y;
+      if (keys['arrowleft'] || keys['a']) inputX -= 1;
+      if (keys['arrowright'] || keys['d']) inputX += 1;
+      if (keys['arrowup'] || keys['w']) inputY -= 1;
+      if (keys['arrowdown'] || keys['s']) inputY += 1;
 
-      const mag = Math.hypot(moveX, moveZ);
+      const mag = Math.hypot(inputX, inputY);
       if (mag > 1) {
-        moveX /= mag;
-        moveZ /= mag;
+        inputX /= mag;
+        inputY /= mag;
       }
+
+      // Rotate input vector by camera yaw so forward = where camera is looking
+      const yaw = camOrbitRef.current.yaw;
+      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw);
+      const moveX = inputX * cosY + inputY * sinY;
+      const moveZ = -inputX * sinY + inputY * cosY;
 
       if (playerRideRef.current === 'none') {
         let speed = 15;
@@ -1064,15 +1081,19 @@ export default function WinterCarnivalGame({
         }
       }
 
-      // Smooth 3D Third-Person Camera
-      const camOffsetZ = playerRideRef.current === 'ferris' ? 22 : 16;
-      const camOffsetY = playerRideRef.current === 'ferris' ? 10 : 11;
-      const targetCamPos = new THREE.Vector3(
-        playerBuilt.group.position.x,
-        playerBuilt.group.position.y + camOffsetY,
-        playerBuilt.group.position.z + camOffsetZ
-      );
-      camera.position.lerp(targetCamPos, 0.1);
+      // Smooth 3D Orbit & Preset Camera
+      const mode = cameraModeRef.current;
+      const baseDist =
+        mode === 'close' ? 9.5 : mode === 'aerial' ? 30 : playerRideRef.current === 'ferris' ? 22 : 16;
+      const pitch =
+        mode === 'aerial' ? Math.max(0.85, camOrbitRef.current.pitch) : camOrbitRef.current.pitch;
+      const horizDist = Math.cos(pitch) * baseDist;
+      const camX = playerBuilt.group.position.x + Math.sin(yaw) * horizDist;
+      const camZ = playerBuilt.group.position.z + Math.cos(yaw) * horizDist;
+      const camY = playerBuilt.group.position.y + 1.6 + Math.sin(pitch) * baseDist;
+
+      const targetCamPos = new THREE.Vector3(camX, camY, camZ);
+      camera.position.lerp(targetCamPos, 0.14);
       camera.lookAt(
         playerBuilt.group.position.x,
         playerBuilt.group.position.y + 1.4,
@@ -1185,6 +1206,24 @@ export default function WinterCarnivalGame({
           </button>
           <button
             type="button"
+            onClick={() => {
+              const next =
+                cameraMode === 'follow' ? 'close' : cameraMode === 'close' ? 'aerial' : 'follow';
+              setCameraMode(next);
+              cameraModeRef.current = next;
+              if (next === 'follow') camOrbitRef.current.pitch = 0.55;
+              if (next === 'close') camOrbitRef.current.pitch = 0.3;
+              if (next === 'aerial') camOrbitRef.current.pitch = 1.05;
+            }}
+            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/20 sm:text-xs"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>
+              {cameraMode === 'follow' ? 'Follow' : cameraMode === 'close' ? 'Close' : 'Aerial'}
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowCostumePicker((v) => !v)}
             className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/20 sm:text-xs"
           >
@@ -1201,9 +1240,38 @@ export default function WinterCarnivalGame({
         </div>
       </div>
 
-      {/* Main 3D WebGL Viewport */}
+      {/* Main 3D WebGL Viewport (Drag anywhere to rotate 3D camera!) */}
       <div className="relative flex-1 overflow-hidden">
-        <div ref={mountRef} className="h-full w-full" />
+        <div
+          ref={mountRef}
+          onPointerDown={(e) => {
+            camOrbitRef.current.dragging = true;
+            camOrbitRef.current.lastX = e.clientX;
+            camOrbitRef.current.lastY = e.clientY;
+          }}
+          onPointerMove={(e) => {
+            if (!camOrbitRef.current.dragging) return;
+            const dx = e.clientX - camOrbitRef.current.lastX;
+            const dy = e.clientY - camOrbitRef.current.lastY;
+            camOrbitRef.current.lastX = e.clientX;
+            camOrbitRef.current.lastY = e.clientY;
+            camOrbitRef.current.yaw -= dx * 0.007;
+            camOrbitRef.current.pitch = Math.max(
+              0.15,
+              Math.min(1.25, camOrbitRef.current.pitch + dy * 0.005)
+            );
+          }}
+          onPointerUp={() => {
+            camOrbitRef.current.dragging = false;
+          }}
+          onPointerCancel={() => {
+            camOrbitRef.current.dragging = false;
+          }}
+          onPointerLeave={() => {
+            camOrbitRef.current.dragging = false;
+          }}
+          className="h-full w-full touch-none cursor-grab active:cursor-grabbing"
+        />
 
         {/* Floating Score / Ride Banner */}
         {popupBanner && (
@@ -1317,8 +1385,8 @@ export default function WinterCarnivalGame({
 
         {/* Controls Hint (Desktop) */}
         <div className="pointer-events-none absolute bottom-3 right-3 hidden rounded-xl border border-white/10 bg-black/55 px-3 py-2 text-[11px] text-neutral-300 backdrop-blur-md sm:block">
-          Joystick / WASD to Surf in 3D • <strong className="text-amber-300">E / Space</strong> for
-          Rides • Saved Locally ✅
+          Drag screen to rotate 3D camera • Joystick / WASD to Surf •{' '}
+          <strong className="text-amber-300">E / Space</strong> for Rides
         </div>
       </div>
 
