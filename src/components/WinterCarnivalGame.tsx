@@ -320,6 +320,7 @@ export default function WinterCarnivalGame({
   >([]);
   const [showCostumePicker, setShowCostumePicker] = useState<boolean>(false);
   const [showSupportModal, setShowSupportModal] = useState<boolean>(false);
+  const [modalTab, setModalTab] = useState<'support' | 'rewards' | 'coin'>('support');
   const [guideMode, setGuideMode] = useState<'direct' | 'telegram'>('direct');
   const [copiedId, setCopiedId] = useState<boolean>(false);
   const [joystickKnob, setJoystickKnob] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -1443,99 +1444,246 @@ export default function WinterCarnivalGame({
             </div>
 
             <div className="mt-4 space-y-4 text-xs text-neutral-200">
-              <p className="leading-relaxed text-neutral-300">
-                Support our entry by entering{' '}
-                <strong className="text-emerald-300">{hackathonId}</strong> in{' '}
-                <span className="font-mono text-sky-300">{botHandle}</span> — then tap{' '}
-                <strong className="text-white">Participate</strong> inside the bot to get your own
-                Unique Hackathon ID and compete for bounty prize pools, paid tech roles,
-                internships, and verified certificates!
-              </p>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-black/50 p-3">
-                  <div>
-                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-                      Unique Hackathon ID
-                    </span>
-                    <code className="font-mono text-lg font-black text-white">{hackathonId}</code>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={copyId}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-neutral-950"
-                  >
-                    {copiedId ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copiedId ? 'Copied!' : 'Copy ID'}
-                  </button>
-                </div>
-
-                <a
-                  href={directLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 px-4 py-3 text-center text-xs font-black text-neutral-950 shadow-lg transition hover:brightness-110 sm:text-sm"
+              {/* Modal Section Switcher */}
+              <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-black/45 p-1.5">
+                <button
+                  type="button"
+                  onClick={() => setModalTab('support')}
+                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                    modalTab === 'support'
+                      ? 'bg-emerald-500 text-neutral-950'
+                      : 'text-neutral-300 hover:bg-white/10'
+                  }`}
                 >
-                  <Send className="h-4 w-4 shrink-0" />
-                  <span>Open Direct Link in Telegram</span>
-                  <ExternalLink className="h-4 w-4 shrink-0" />
-                </a>
+                  🎁 Support &amp; Steps
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalTab('rewards')}
+                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                    modalTab === 'rewards'
+                      ? 'bg-amber-400 text-neutral-950'
+                      : 'text-neutral-300 hover:bg-white/10'
+                  }`}
+                >
+                  🏆 Rewards (Tracks 1 &amp; 2)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalTab('coin')}
+                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                    modalTab === 'coin'
+                      ? 'bg-sky-400 text-neutral-950'
+                      : 'text-neutral-300 hover:bg-white/10'
+                  }`}
+                >
+                  🚀 Coin Launch &amp; Dates
+                </button>
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-[11px] font-mono text-sky-300 break-all">
-                🔗 Direct Link: {directLink}
-              </div>
+              {modalTab === 'support' && (
+                <>
+                  <p className="leading-relaxed text-neutral-300">
+                    Support our entry by entering{' '}
+                    <strong className="text-emerald-300">{hackathonId}</strong> in{' '}
+                    <span className="font-mono text-sky-300">{botHandle}</span> — then tap{' '}
+                    <strong className="text-white">Participate</strong>,{' '}
+                    <strong className="text-white">open the Mini App &amp; fill your details</strong>{' '}
+                    (or tap <strong className="text-white">Join Network</strong> in the bot)! Anyone
+                    with <strong className="text-amber-200">50+ social followers</strong> can earn
+                    micro &amp; mini rewards — more followers = bigger rewards!
+                  </p>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <h4 className="text-sm font-bold text-white">
-                  📸 Exact Steps to Support &amp; Participate:
-                </h4>
-                <div className="flex gap-1 rounded-xl border border-white/10 bg-black/40 p-1 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setGuideMode('direct')}
-                    className={`rounded-lg px-2.5 py-1 font-semibold ${
-                      guideMode === 'direct' ? 'bg-emerald-500/25 text-emerald-200' : 'text-neutral-400'
-                    }`}
-                  >
-                    Direct Link (4 Steps)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setGuideMode('telegram')}
-                    className={`rounded-lg px-2.5 py-1 font-semibold ${
-                      guideMode === 'telegram' ? 'bg-sky-500/25 text-sky-200' : 'text-neutral-400'
-                    }`}
-                  >
-                    Full Telegram (6 Steps)
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {(guideMode === 'direct' ? IN_GAME_DIRECT_STEPS : IN_GAME_TELEGRAM_STEPS).map((s) => (
-                  <div
-                    key={`${guideMode}-${s.step}`}
-                    className="overflow-hidden rounded-2xl border border-white/10 bg-black/45"
-                  >
-                    <div className="relative aspect-[9/16] w-full bg-black">
-                      <img
-                        src={s.img}
-                        alt={s.title}
-                        className="h-full w-full object-cover object-top"
-                        loading="lazy"
-                      />
-                      <span className="absolute left-2 top-2 rounded-full bg-black/80 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                        {s.step}
-                      </span>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-black/50 p-3">
+                      <div>
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                          Unique Hackathon ID
+                        </span>
+                        <code className="font-mono text-lg font-black text-white">{hackathonId}</code>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={copyId}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-neutral-950"
+                      >
+                        {copiedId ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiedId ? 'Copied!' : 'Copy ID'}
+                      </button>
                     </div>
-                    <div className="p-2.5">
-                      <p className="text-xs font-bold text-white">{s.title}</p>
-                      <p className="mt-1 text-[11px] leading-snug text-neutral-300">{s.desc}</p>
+
+                    <a
+                      href={directLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 px-4 py-3 text-center text-xs font-black text-neutral-950 shadow-lg transition hover:brightness-110 sm:text-sm"
+                    >
+                      <Send className="h-4 w-4 shrink-0" />
+                      <span>Open Direct Link in Telegram</span>
+                      <ExternalLink className="h-4 w-4 shrink-0" />
+                    </a>
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-[11px] font-mono text-sky-300 break-all">
+                    🔗 Direct Link: {directLink}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <h4 className="text-sm font-bold text-white">
+                      📸 Exact Steps to Support &amp; Participate:
+                    </h4>
+                    <div className="flex gap-1 rounded-xl border border-white/10 bg-black/40 p-1 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setGuideMode('direct')}
+                        className={`rounded-lg px-2.5 py-1 font-semibold ${
+                          guideMode === 'direct' ? 'bg-emerald-500/25 text-emerald-200' : 'text-neutral-400'
+                        }`}
+                      >
+                        Direct Link (4 Steps)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGuideMode('telegram')}
+                        className={`rounded-lg px-2.5 py-1 font-semibold ${
+                          guideMode === 'telegram' ? 'bg-sky-500/25 text-sky-200' : 'text-neutral-400'
+                        }`}
+                      >
+                        Full Telegram (6 Steps)
+                      </button>
                     </div>
                   </div>
-                ))}
-              </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {(guideMode === 'direct' ? IN_GAME_DIRECT_STEPS : IN_GAME_TELEGRAM_STEPS).map((s) => (
+                      <div
+                        key={`${guideMode}-${s.step}`}
+                        className="overflow-hidden rounded-2xl border border-white/10 bg-black/45"
+                      >
+                        <div className="relative aspect-[9/16] w-full bg-black">
+                          <img
+                            src={s.img}
+                            alt={s.title}
+                            className="h-full w-full object-cover object-top"
+                            loading="lazy"
+                          />
+                          <span className="absolute left-2 top-2 rounded-full bg-black/80 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                            {s.step}
+                          </span>
+                        </div>
+                        <div className="p-2.5">
+                          <p className="text-xs font-bold text-white">{s.title}</p>
+                          <p className="mt-1 text-[11px] leading-snug text-neutral-300">{s.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {modalTab === 'rewards' && (
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-emerald-400/25 bg-emerald-950/35 p-3.5 text-neutral-200">
+                    <strong className="text-emerald-300">👥 Join Any Network to Earn:</strong> Join
+                    any community inside <span className="font-mono text-sky-300">{botHandle}</span>{' '}
+                    (via Mini App or <strong>Join Network</strong>). Communities receive{' '}
+                    <strong>bigger &amp; centralized rewards</strong> from the decentralised network,
+                    and anyone with <strong>50+ followers</strong> earns micro &amp; mini rewards!
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-emerald-500/30 bg-black/40 p-4">
+                      <h4 className="text-sm font-bold text-emerald-300">🌐 TRACK 1: TOP COMMUNITIES</h4>
+                      <div className="mt-3 space-y-3">
+                        <div className="rounded-xl border border-amber-400/30 bg-amber-500/5 p-3">
+                          <p className="font-bold text-amber-200">🥇 #1 Winning Community</p>
+                          <ul className="mt-1.5 space-y-1 text-[11px] text-neutral-200">
+                            <li>• Community Bounty Prize Pool</li>
+                            <li>• Official Partner Spotlight across Baylight</li>
+                            <li>• Sponsored Campus Event Support</li>
+                            <li>• Brand Collaboration Opportunities</li>
+                            <li>• Priority Startup Incubation Access</li>
+                            <li>• Featured Inter-Campus Status</li>
+                          </ul>
+                        </div>
+                        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                          <p className="font-bold text-white">🏅 Top 10 Communities</p>
+                          <ul className="mt-1 space-y-1 text-[11px] text-neutral-300">
+                            <li>• Verified Chapter Spotlight</li>
+                            <li>• Campus Event Grants &amp; Recognition</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-sky-500/30 bg-black/40 p-4">
+                      <h4 className="text-sm font-bold text-sky-300">👤 TRACK 2: INDIVIDUAL BUILDERS</h4>
+                      <div className="mt-3 space-y-2.5">
+                        <div className="rounded-xl border border-amber-400/30 bg-amber-500/5 p-3">
+                          <p className="font-bold text-amber-200">🥇 #1 Grand Network Champion</p>
+                          <ul className="mt-1 space-y-0.5 text-[11px] text-neutral-200">
+                            <li>• Individual Bounty Prize + Winner Certificate</li>
+                            <li>• Verified Champion Badge + Paid Roles Priority</li>
+                            <li>• Global Spotlight + Regional Coordinator Fast-Track</li>
+                          </ul>
+                        </div>
+                        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+                          <p className="font-bold text-rose-200">🔥 Top 10 Connectors</p>
+                          <p className="mt-0.5 text-[11px] text-neutral-300">
+                            Paid Tech Roles, Sponsorships, Web3/AI Mentorship &amp; Certificates
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+                          <p className="font-bold text-emerald-200">🚀 Top 100 &amp; 🌟 Top 1,000 Builders</p>
+                          <p className="mt-0.5 text-[11px] text-neutral-300">
+                            Internships, Bounty Board, Digital Credentials, Micro-Bounties &amp; Hiring Drops
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {modalTab === 'coin' && (
+                <div className="space-y-3">
+                  <div className="rounded-2xl border border-amber-400/35 bg-amber-500/10 p-3.5 text-center">
+                    <p className="text-sm font-extrabold text-amber-200">
+                      🚀 HACKATHON 3: Your Idea. Your Coin. Your Community.
+                    </p>
+                    <p className="mt-1 text-[11px] text-neutral-200">
+                      💸 <strong>Guaranteed Marketing Team — Just Use It, Pay After You Earn!</strong>{' '}
+                      (Zero upfront Baylight service fee!)
+                    </p>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-white/10 bg-black/40 p-3.5">
+                      <p className="font-bold text-emerald-300">🪙 Create Your Own Coin &amp; Team</p>
+                      <ul className="mt-1.5 space-y-1 text-[11px] text-neutral-300">
+                        <li>• Token planning, deployment &amp; community rewards</li>
+                        <li>• Full dev, design, marketing &amp; influencer support</li>
+                        <li>• Hackathon 1 members can join Marketing Team &amp; earn!</li>
+                      </ul>
+                    </div>
+                    <div className="rounded-2xl border border-white/10 bg-black/40 p-3.5">
+                      <p className="font-bold text-sky-300">⛓️ Hackathon 2 (Crypto) &amp; Mini-Networks</p>
+                      <ul className="mt-1.5 space-y-1 text-[11px] text-neutral-300">
+                        <li>• Nominate creators or build a 30+ member mini-network in 30 days</li>
+                        <li>• Leaders earn project coins, team rewards &amp; bounties</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-white/10 bg-black/40 p-3.5">
+                    <p className="font-bold text-amber-200">📅 Important Dates</p>
+                    <p className="mt-1 text-[11px] text-neutral-300">
+                      <strong>Jan 5:</strong> Official Baylight Announcement Meeting •{' '}
+                      <strong>Jan 10:</strong> Hackathon 1 Winners Announcement
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
