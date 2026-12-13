@@ -340,9 +340,10 @@ export default function GiftcardHackathonPage() {
             </span>
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-neutral-300 sm:text-base">
-            Wishing you joy, laughter, and an unforgettable year ahead. Unwrap your personalized
-            giftcard below to <strong className="text-white">celebrate and play</strong> in our{' '}
-            <strong className="text-emerald-300">3D Winter Carnival</strong>!
+            Wishing you joy, laughter, and a bright year ahead. Unwrap your personalized giftcard
+            below to <strong className="text-white">celebrate &amp; play</strong> in our{' '}
+            <strong className="text-emerald-300">3D Winter Carnival</strong> — and{' '}
+            <strong className="text-amber-200">join the Hackathon with me to earn rewards!</strong>
           </p>
         </header>
 
